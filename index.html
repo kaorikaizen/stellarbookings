@@ -7,10 +7,16 @@
 <meta name="theme-color" content="#6647FF" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-<style>html,body{height:100%;margin:0;background:#fbfaff;-webkit-text-size-adjust:100%;}#root{min-height:100%;}#boot{font-family:system-ui,sans-serif;color:#8a83b4;text-align:center;padding:60px 20px;}</style>
+<style>html,body{height:100%;margin:0;background:#fbfaff;-webkit-text-size-adjust:100%;}#root{min-height:100%;}#boot{font-family:system-ui,sans-serif;color:#8a83b4;text-align:center;padding:56px 20px;font-size:15px;}#boot .err{color:#b00020;text-align:left;max-width:620px;margin:0 auto;white-space:pre-wrap;font-size:13px;line-height:1.55;}</style>
+<script>
+  function stellarError(msg){var el=document.getElementById("boot");if(el){el.innerHTML='<div class="err"><b>Stellar could not finish loading.</b>\n\n'+String(msg)+'\n\nUsually this means a script was blocked (ad-blocker / VPN / strict browser) or the connection dropped. Try: reload the page, disable any ad-blocker for this site, or open it in a normal (non-private) window on Chrome. If it persists, screenshot this and send it over.</div>';}}
+  window.addEventListener("error", function(e){ stellarError((e && (e.message || e.error)) || "Unknown error"); });
+  window.addEventListener("unhandledrejection", function(e){ stellarError((e && e.reason && (e.reason.message || e.reason)) || "Unknown error"); });
+  setTimeout(function(){var el=document.getElementById("boot"); if(el && /Loading Stellar/.test(el.textContent)){ stellarError("Timed out after 15s — React or Babel was likely blocked or too slow to load."); }}, 15000);
+</script>
+<script crossorigin src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js" onerror="stellarError('React failed to load from the CDN.')"></script>
+<script crossorigin src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js" onerror="stellarError('ReactDOM failed to load from the CDN.')"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.25.6/babel.min.js" onerror="stellarError('Babel failed to load from the CDN.')"></script>
 </head>
 <body>
 <div id="root"><div id="boot">Loading Stellar…</div></div>
@@ -1275,8 +1281,11 @@ function Section({ title, children }) {
 function Row({ label, children }) { return <div className="set"><span className="lab">{label}</span>{children}</div>; }
 
 
-const root = ReactDOM.createRoot(document.getElementById("root"));
-root.render(<App />);
+try {
+  if (typeof React === "undefined" || typeof ReactDOM === "undefined") { throw new Error("React did not load from the CDN."); }
+  var _root = ReactDOM.createRoot(document.getElementById("root"));
+  _root.render(<App />);
+} catch (err) { if (typeof stellarError === "function") stellarError(err && (err.stack || err.message || err)); else throw err; }
 </script>
 </body>
 </html>
