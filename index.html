@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Stellar — TeamTwinStar</title>
+<meta name="theme-color" content="#6647FF" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>html,body{height:100%;margin:0;background:#fbfaff;-webkit-text-size-adjust:100%;}#root{min-height:100%;}#boot{font-family:system-ui,sans-serif;color:#8a83b4;text-align:center;padding:60px 20px;}</style>
+</head>
+<body>
+<div id="root"><div id="boot">Loading Stellar…</div></div>
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useMemo, useRef } = React;
+/* ------------------------------------------------------------------ */
+/*  TeamTwinStar — Booking + client/payment tracker                   */
+/*  Pricing sourced from the TeamTwinStar 2026 Rate Card.             */
+/*  Edit prices in the PACKAGES / MOTION_RANGE constants below.       */
+/* ------------------------------------------------------------------ */
+
+const STYLE = `
+.tts{--p:#6647FF;--pl:#8C7DF7;--navy:#1A1240;--ink:#211a4d;--bg:#fbfaff;--line:#ece9fb;
+  font-family:'Plus Jakarta Sans',ui-sans-serif,system-ui,-apple-system,sans-serif;color:var(--navy);position:relative;min-height:100%;}
+.tts *{box-sizing:border-box;}
+.tts button{font-family:inherit;cursor:pointer;}
+.wrap{position:relative;z-index:2;max-width:680px;margin:0 auto;padding:0 18px;}
+.header{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;padding:13px 18px;background:rgba(251,250,255,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);}
+.footer{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px;margin-top:34px;border-top:1px solid var(--line);color:#7c75a8;font-size:12.5px;}
+.lockup{display:flex;align-items:center;gap:9px;}
+.word{font-weight:800;font-size:17px;letter-spacing:-.02em;color:var(--navy);}
+.word .s{color:var(--p);}
+.sparks{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
+.spark{position:absolute;bottom:-14px;border-radius:50%;background:var(--pl);opacity:0;animation:floatUp linear infinite;}
+@keyframes floatUp{0%{transform:translateY(0) scale(.6);opacity:0;}12%{opacity:.55;}80%{opacity:.4;}100%{transform:translateY(-108vh) scale(1);opacity:0;}}
+.hero{position:relative;padding:40px 0 10px;text-align:center;overflow:visible;}
+.summerfx{position:absolute;inset:0;z-index:0;pointer-events:none;}
+.sfx{position:absolute;font-size:clamp(40px,9vw,62px);opacity:.24;filter:saturate(1.15);}
+.sfx.sun{right:6%;top:4%;animation:floaty 6.5s ease-in-out infinite;}
+.sfx.palm{left:5%;bottom:6%;animation:floaty2 8s ease-in-out infinite .4s;}
+.ball{position:absolute;left:13%;top:6%;width:clamp(40px,9vw,60px);height:clamp(40px,9vw,60px);border-radius:50%;opacity:.3;background:conic-gradient(#ff5d6c 0 20%,#ffd23f 0 40%,#4ea8ff 0 60%,#26d07c 0 80%,#ffffff 0 100%);box-shadow:inset -7px -7px 14px rgba(0,0,0,.18);animation:floaty 7.5s ease-in-out infinite .8s;}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(-7deg);}50%{transform:translateY(-15px) rotate(7deg);}}
+@keyframes floaty2{0%,100%{transform:translateY(0) rotate(8deg);}50%{transform:translateY(-19px) rotate(-7deg);}}
+.deal{position:relative;z-index:1;font-weight:800;line-height:.9;letter-spacing:-.04em;font-size:clamp(54px,15vw,104px);display:inline-block;background:linear-gradient(110deg,#0a0a0a 0%,#0a0a0a 42%,#8C7DF7 49%,#cdbbff 50%,#8C7DF7 51%,#0a0a0a 58%,#0a0a0a 100%);background-size:240% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;filter:drop-shadow(0 8px 18px rgba(102,71,255,.18));animation:shine 4.8s ease-in-out infinite, bob 5.5s ease-in-out infinite;}
+.deal .bang{-webkit-text-fill-color:var(--p);color:var(--p);}
+@keyframes shine{0%{background-position:210% 0;}55%,100%{background-position:-130% 0;}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-.4deg);}50%{transform:translateY(-5px) rotate(.4deg);}}
+.sub{position:relative;z-index:1;margin-top:10px;font-weight:700;letter-spacing:.22em;font-size:clamp(11px,2.7vw,15px);color:#1c1c1c;text-transform:uppercase;}
+.founding{position:relative;z-index:1;display:inline-block;margin-top:14px;background:#efeaff;color:#6647FF;font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:6px 14px;border-radius:999px;}
+.kicker{position:relative;z-index:1;font-weight:800;letter-spacing:.3em;text-transform:uppercase;font-size:12px;color:var(--p);margin-bottom:8px;}
+.brandtitle{position:relative;z-index:1;margin:0;display:inline-flex;flex-direction:column;align-items:center;line-height:.9;animation:bob 5.5s ease-in-out infinite;}
+.st1{font-weight:800;letter-spacing:-.03em;font-size:clamp(56px,16vw,112px);filter:drop-shadow(0 8px 20px rgba(102,71,255,.28));background:linear-gradient(110deg,#6647FF 0%,#6647FF 40%,#c3b2ff 50%,#6647FF 60%,#6647FF 100%);background-size:240% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:shine 4.8s ease-in-out infinite;}
+.st2{font-weight:800;letter-spacing:-.01em;font-size:clamp(26px,7.6vw,50px);color:#0a0a0a;margin-top:-2px;}
+.tag{position:relative;z-index:1;margin:18px auto 0;max-width:440px;color:#6c659a;font-size:14.5px;line-height:1.55;}
+.ports{position:relative;z-index:1;display:flex;gap:10px;justify-content:center;margin-top:22px;flex-wrap:wrap;}
+.btn{position:relative;border:none;border-radius:15px;padding:16px 18px;font-weight:700;font-size:15.5px;background:var(--p);color:#fff;width:100%;overflow:hidden;transition:transform .14s ease,box-shadow .2s ease;box-shadow:0 8px 22px -10px rgba(102,71,255,.7);}
+.btn:hover{transform:translateY(-2px);box-shadow:0 14px 30px -10px rgba(102,71,255,.75);}
+.btn:active{transform:translateY(0) scale(.985);}
+.btn.ghost{background:#fff;color:var(--navy);border:1.5px solid var(--line);box-shadow:none;}
+.btn.ghost:hover{border-color:var(--pl);transform:translateY(-2px);}
+.btn.sm{width:auto;padding:11px 16px;font-size:14px;border-radius:12px;}
+.btn[disabled]{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none;}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;}
+.svc{display:grid;gap:12px;margin-top:24px;}
+.card{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:16px 18px;transition:transform .16s ease,border-color .16s ease,box-shadow .2s ease,background .16s ease;text-align:left;width:100%;display:flex;gap:14px;align-items:center;}
+.card .ic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;flex:none;font-size:21px;background:linear-gradient(135deg,var(--p),var(--pl));transition:background .16s ease;}
+.card h3{margin:0;font-size:16px;font-weight:800;transition:color .16s ease;}
+.card p{margin:2px 0 0;font-size:12.5px;color:#7c75a8;transition:color .16s ease;}
+.card:hover{transform:translateY(-3px);border-color:var(--p);box-shadow:0 18px 40px -20px rgba(102,71,255,.6);background:linear-gradient(135deg,var(--p),#5a3dff);}
+.card:hover h3{color:#fff;}.card:hover p{color:rgba(255,255,255,.82);}.card:hover .ic{background:rgba(255,255,255,.18);}
+.chev{width:30px;height:30px;border-radius:50%;background:#efeaff;color:#6647FF;display:grid;place-items:center;font-weight:800;font-size:15px;flex:none;transition:all .16s ease;}
+.card:hover .chev{background:rgba(255,255,255,.22);color:#fff;}
+.port{display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:#fff;border:1.5px solid var(--line);font-weight:700;font-size:13.5px;color:var(--navy);transition:all .15s ease;}
+.port:hover{border-color:var(--p);transform:translateY(-2px);color:var(--p);}
+.pkgbtn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:13px 15px;transition:all .15s ease;}
+.pkgbtn:hover{border-color:var(--p);transform:translateY(-2px);background:#faf9ff;box-shadow:0 12px 26px -18px rgba(102,71,255,.6);}
+.pkgbtn .pn{font-weight:800;font-size:14.5px;color:var(--navy);}
+.pkgbtn .pd{font-size:12px;color:#7c75a8;margin-top:2px;line-height:1.4;}
+.pkgbtn .pp{font-weight:800;font-size:14px;color:var(--p);white-space:nowrap;text-align:right;}
+.chat{padding:20px 0 8px;display:flex;flex-direction:column;gap:12px;min-height:180px;}
+.row{display:flex;gap:10px;align-items:flex-end;max-width:88%;}
+.row.me{align-self:flex-end;flex-direction:row-reverse;}
+.av{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover;background:linear-gradient(135deg,var(--p),var(--pl));display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;border:2px solid #fff;box-shadow:0 3px 10px -4px rgba(26,18,64,.4);}
+.bub{padding:12px 15px;border-radius:19px;font-size:14.5px;line-height:1.45;animation:pop .26s cubic-bezier(.2,.9,.3,1.3);}
+.bub.bot{background:#fff;border:1px solid var(--line);border-bottom-left-radius:6px;color:var(--ink);}
+.bub.me{background:linear-gradient(135deg,var(--p),#5a3dff);color:#fff;border-bottom-right-radius:6px;}
+@keyframes pop{0%{opacity:0;transform:translateY(8px) scale(.92);}100%{opacity:1;transform:none;}}
+.typing{display:inline-flex;gap:4px;padding:14px 16px;}
+.typing i{width:8px;height:8px;border-radius:50%;background:#b9b2dd;animation:blink 1.1s infinite;}
+.typing i:nth-child(2){animation-delay:.18s;}.typing i:nth-child(3){animation-delay:.36s;}
+@keyframes blink{0%,60%,100%{opacity:.3;transform:translateY(0);}30%{opacity:1;transform:translateY(-3px);}}
+.panel{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:16px;margin-top:6px;animation:pop .3s ease;}
+.field{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:13px 14px;font-size:15px;font-family:inherit;color:var(--navy);background:#fff;outline:none;transition:border-color .15s;}
+.field:focus{border-color:var(--p);}
+textarea.field{resize:vertical;min-height:86px;}
+.lab{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8a83b4;margin-bottom:7px;display:block;}
+.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.calhead b{font-size:15px;font-weight:800;}
+.navb{width:34px;height:34px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-size:17px;color:var(--navy);display:grid;place-items:center;}
+.navb:hover{border-color:var(--p);color:var(--p);}
+.dow{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:5px;}
+.dow span{text-align:center;font-size:10.5px;font-weight:700;color:#a9a3cb;letter-spacing:.04em;}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;}
+.day{aspect-ratio:1;border-radius:11px;border:1.5px solid var(--line);background:#fff;font-size:13.5px;font-weight:600;color:var(--navy);display:grid;place-items:center;position:relative;transition:all .12s ease;}
+.day:hover:not([disabled]){border-color:var(--p);transform:translateY(-2px);}
+.day[disabled]{color:#cdc8e6;background:#f6f5fc;cursor:not-allowed;text-decoration:line-through;}
+.day.open::after{content:"";position:absolute;bottom:5px;width:5px;height:5px;border-radius:50%;background:#22c55e;}
+.day.on{background:var(--p);color:#fff;border-color:var(--p);box-shadow:0 8px 18px -8px rgba(102,71,255,.8);}
+.day.on::after{background:#fff;}
+.legend{display:flex;gap:16px;margin-top:12px;font-size:12px;color:#7c75a8;}
+.legend span{display:flex;align-items:center;gap:6px;}
+.dot{width:7px;height:7px;border-radius:50%;}
+.qtyrow{display:flex;align-items:center;gap:14px;justify-content:center;margin:6px 0 4px;}
+.stepbtn{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:22px;color:var(--navy);display:grid;place-items:center;}
+.stepbtn:hover{border-color:var(--p);color:var(--p);}
+.qtyval{font-size:26px;font-weight:800;min-width:56px;text-align:center;}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;border:1.5px solid var(--line);border-radius:13px;margin-bottom:10px;background:#fff;}
+.toggle.on{border-color:var(--p);background:#f3f1ff;}
+.toggle .tn{font-weight:700;font-size:14px;}
+.toggle .tp{font-size:12.5px;color:#7c75a8;}
+.bill{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:18px;}
+.bline{display:flex;justify-content:space-between;gap:12px;padding:9px 0;font-size:14px;color:var(--ink);border-bottom:1px dashed var(--line);}
+.bline:last-of-type{border:none;}
+.badge{display:inline-block;background:#efeaff;color:#6647FF;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;margin-bottom:12px;}
+.btot{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;padding-top:14px;border-top:2px solid var(--navy);}
+.btot b{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8a83b4;font-weight:700;}
+.btot .amt{font-size:30px;font-weight:800;color:var(--navy);letter-spacing:-.02em;}
+.btot .amt small{font-size:14px;font-weight:700;color:#8a83b4;}
+.deposit{background:var(--navy);color:#fff;border-radius:14px;padding:14px 16px;margin-top:12px;}
+.deposit .d1{font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.7;font-weight:700;}
+.deposit .d2{font-size:26px;font-weight:800;letter-spacing:-.02em;}
+.deposit .d2 small{font-size:13px;font-weight:700;opacity:.8;}
+.deposit .d3{font-size:12.5px;opacity:.85;margin-top:2px;}
+.terms{background:#f6f5fc;border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:12px;color:#6c659a;line-height:1.6;margin-top:12px;}
+.aibox{background:#f3f1ff;border-radius:14px;padding:12px 14px;margin:10px 0;}
+.aibox .h{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#6647FF;margin-bottom:6px;}
+.aibox p{margin:0 0 8px;font-size:13px;color:#211a4d;line-height:1.5;}
+.aibox ul{margin:0;padding-left:18px;font-size:12.5px;color:#6c659a;line-height:1.6;}
+.pinfo{background:#f3f1ff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:13.5px;line-height:1.55;color:var(--ink);margin-bottom:14px;}
+.pgrid{display:grid;gap:11px;}
+.pay{display:flex;align-items:center;gap:13px;background:#fff;border:1.5px solid var(--line);border-radius:15px;padding:13px 14px;}
+.pay .pic{width:44px;height:44px;border-radius:12px;flex:none;display:grid;place-items:center;color:#fff;font-weight:800;font-size:18px;}
+.pay .meta{flex:1;min-width:0;}
+.pay .meta .n{font-weight:800;font-size:14.5px;}
+.pay .meta .h{font-size:13px;color:#6c659a;font-family:ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.copy{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font-size:12.5px;font-weight:700;color:var(--p);}
+.copy:hover{border-color:var(--p);background:#f3f1ff;}
+.amtbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--navy);color:#fff;border-radius:14px;padding:14px 17px;margin:14px 0 6px;}
+.amtbar .l{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.7;font-weight:700;}
+.amtbar .v{font-size:24px;font-weight:800;letter-spacing:-.02em;}
+.amtbar button{background:rgba(255,255,255,.16);border:none;color:#fff;border-radius:10px;padding:9px 13px;font-weight:700;font-size:12.5px;white-space:nowrap;}
+.warp{position:fixed;inset:0;z-index:90;pointer-events:none;display:grid;place-items:center;opacity:0;}
+.warp.on{animation:warpFade 1.1s ease forwards;background:radial-gradient(circle at center,rgba(20,12,55,.78),rgba(15,10,40,.96));}
+@keyframes warpFade{0%{opacity:0;}18%{opacity:1;}78%{opacity:1;}100%{opacity:0;}}
+.streak{position:absolute;left:50%;top:50%;width:2px;height:2px;border-radius:2px;background:#fff;transform-origin:0 0;animation:streak 1.1s ease-out forwards;}
+.warpstar{position:absolute;color:#cdbbff;animation:twPulse 1.1s ease;}
+@keyframes streak{0%{opacity:0;transform:rotate(var(--a)) translateX(0) scaleX(1);}20%{opacity:1;}100%{opacity:0;transform:rotate(var(--a)) translateX(70vh) scaleX(28);}}
+@keyframes twPulse{0%{opacity:0;transform:scale(0) rotate(0);}40%{opacity:1;transform:scale(1.4) rotate(40deg);}100%{opacity:0;transform:scale(2.2) rotate(120deg);}}
+.warplabel{position:relative;z-index:2;color:#fff;font-weight:800;letter-spacing:.05em;font-size:17px;display:flex;align-items:center;gap:10px;opacity:.95;}
+.center{text-align:center;}
+.back{background:none;border:none;color:#8a83b4;font-weight:700;font-size:13.5px;padding:6px 0;display:inline-flex;gap:6px;align-items:center;}
+.back:hover{color:var(--p);}
+.done{text-align:center;padding:36px 0;}
+.done .big{font-size:52px;}
+.lockbtn{background:none;border:none;color:#cfcae6;font-size:12px;font-weight:700;}
+.lockbtn:hover{color:var(--p);}
+.tabs{display:flex;gap:8px;margin:16px 0;}
+.tab{flex:1;padding:11px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-weight:700;font-size:13.5px;color:#7c75a8;}
+.tab.on{background:var(--navy);color:#fff;border-color:var(--navy);}
+.brow{background:#fff;border:1.5px solid var(--line);border-radius:15px;padding:14px;margin-bottom:10px;}
+.brow .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+.pill{font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;}
+.pill.paid{background:#dcfce7;color:#15803d;}
+.pill.pend{background:#fef3c7;color:#b45309;}
+.kv{font-size:13px;color:#6c659a;margin-top:7px;line-height:1.6;}
+.kv b{color:var(--ink);font-weight:700;}
+.set{margin-bottom:14px;}
+.set .lab{margin-bottom:6px;}
+.smdel{background:none;border:none;color:#dc2626;font-weight:700;font-size:12.5px;}
+.empty{text-align:center;color:#a9a3cb;padding:30px 0;font-size:14px;}
+.note{font-size:12px;color:#a9a3cb;line-height:1.5;}
+.grp{border:1.5px solid var(--line);border-radius:18px;padding:16px;margin-top:16px;background:linear-gradient(180deg,#faf9ff,#fff);}
+.grphead{font-weight:800;font-size:15px;display:flex;align-items:center;gap:8px;}
+.grpdesc{font-size:13px;color:#7c75a8;line-height:1.5;margin:7px 0 13px;}
+.grplabel{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#a9a3cb;margin:22px 0 2px;}
+.planpick{width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:15px;padding:14px 16px;transition:all .15s ease;}
+.planpick:hover{border-color:var(--p);transform:translateY(-2px);background:#faf9ff;box-shadow:0 12px 26px -18px rgba(102,71,255,.6);}
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;}
+.stattile{background:linear-gradient(135deg,var(--p),#5a3dff);color:#fff;border-radius:16px;padding:16px;}
+.stattile .sv{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1;}
+.stattile .sl{font-size:11.5px;opacity:.88;margin-top:6px;line-height:1.35;font-weight:600;}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;}
+.chip{background:#f3f1ff;color:#5a3dff;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;}
+.winrow{display:flex;gap:9px;align-items:flex-start;font-size:13.5px;color:var(--ink);line-height:1.45;margin:8px 0;}
+.winrow .st{color:#6647FF;flex:none;}
+@media(max-width:520px){.deal{font-size:clamp(46px,15vw,80px);}}
+@media(prefers-reduced-motion:reduce){.deal,.sfx,.ball,.spark{animation:none!important;}}
+`;
+
+const APP_NAME = "Stellar"; // the tool's product name — change here to rename everywhere
+
+/* ---------- persistence ---------- */
+const mem = {};
+const store = {
+  async get(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : (mem[k] ?? null); } catch { return mem[k] ?? null; } },
+  async set(k, v) { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+
+const DEFAULTS = {
+  business: "TeamTwinStar",
+  ownerName: "Kaori",
+  pin: "2580",
+  depositPct: 50,
+  sheetUrl: "",
+  freeRevisions: 2,
+  revisionCost: 50,
+  portfolios: { behance: "https://www.behance.net/kaorikaizen", instagram: "https://www.instagram.com/kaorikaizenn" },
+  payments: { cashapp: "$KaoriKaizen", venmo: "@KaoriKaizen", applepay: "(347) 717-6415" },
+  avatar: null, logo: null,
+};
+
+/* ===== 2026 Rate Card — Founding Client Pricing =====
+   price: fixed | low/high: range (AI-quoted) | rate+unit: per-unit | monthly+isPlan: subscription
+   shoot: needs a date/location | addons: videography add-ons apply */
+const SERVICES = [
+  { key: "Start Small", icon: "⭐", desc: "Low-commitment ways to start" },
+  { key: "Photography", icon: "📷", desc: "Sessions, headshots, events, product" },
+  { key: "Videography", icon: "🎬", desc: "Solo-operator production" },
+  { key: "Video Editing", icon: "✂️", desc: "Short-form, long-form, ad sets" },
+  { key: "Graphic Design", icon: "🎨", desc: "Logos, branding, decks, collateral" },
+  { key: "Motion Design", icon: "🌀", desc: "2D & 3D animation, $65/hr" },
+  { key: "Website Design", icon: "🌐", desc: "Sites, builds & care plans" },
+  { key: "Content Services", icon: "🗓️", desc: "Content days, sprints & retainers" },
+];
+
+const PACKAGES = {
+  "Start Small": [
+    { name: "Single graphic or flyer", note: "One finished asset, one revision round", price: 75 },
+    { name: "First reel edit", note: "New-client trial: one finished short-form video", price: 95 },
+    { name: "Mini photo session", note: "60 minutes, 10 edited images", price: 150, shoot: true },
+    { name: "2-hour shoot block", note: "Video coverage for a small event, product, or space", price: 300, shoot: true },
+    { name: "One-page starter site", note: "Simple single-page site, mobile-ready, live in a week", price: 395 },
+    { name: "Content test month", note: "4 short-form videos, no contract, cancel anytime", price: 295 },
+    { name: "Content starter", note: "A taste of the full content system: 3 short-form videos + 2 graphics in a week", price: 195 },
+  ],
+  "Photography": [
+    { name: "Half day (4 hours)", note: "Up to 40 edited images, online gallery", low: 250, high: 450, shoot: true },
+    { name: "Full day (8 hours)", note: "Up to 90 edited images, online gallery", low: 600, high: 850, shoot: true },
+    { name: "Individual headshots", note: "45-minute session, 5 fully retouched selects", price: 125, shoot: true },
+    { name: "Team headshots (5+)", note: "On-site, consistent lighting and background", rate: 70, unit: "person", qtyLabel: "How many people?", qtyMin: 5, shoot: true },
+    { name: "Product photography", note: "Clean or styled backgrounds", rate: 5, unit: "image", qtyLabel: "How many images?", qtyMin: 1, shoot: true },
+    { name: "Event coverage", note: "48-hour preview gallery · 2-hour minimum", rate: 110, unit: "hour", qtyLabel: "How many hours?", qtyMin: 2, shoot: true },
+  ],
+  "Videography": [
+    { name: "Half day (4 hours)", note: "Camera, lighting, and audio included", low: 250, high: 650, shoot: true, addons: true },
+    { name: "Full day (8 hours)", note: "Camera, lighting, and audio included", low: 850, high: 1200, shoot: true, addons: true },
+    { name: "Brand film", note: "Concept, scripting, shoot, and final edit", low: 1600, high: 3000, shoot: true, addons: true },
+    { name: "Event + highlight reel", note: "Coverage plus a 2–3 minute edited recap", low: 650, high: 950, shoot: true, addons: true },
+  ],
+  "Video Editing": [
+    { name: "Short-form vertical", note: "Reels, TikTok, Shorts; captions + sound design", low: 30, high: 50 },
+    { name: "Short-form 10-pack", note: "Best value; consistent look across a drop", price: 350 },
+    { name: "Long-form (5–12 min)", note: "YouTube-ready with graphics, music, color", low: 275, high: 450 },
+    { name: "Long-form (15+ min)", note: "Documentary/interview style, multi-source", low: 150, high: 350 },
+    { name: "Ad set", note: "1 master edit plus 4 platform cutdowns", low: 250, high: 450 },
+    { name: "Motion graphics / animation", note: "2D & 3D titles, lower thirds, animated logos", low: 150, high: 300 },
+  ],
+  "Graphic Design": [
+    { name: "Logo design", note: "3 concepts, 2 revision rounds, full file package", low: 450, high: 650 },
+    { name: "Brand starter kit", note: "Logo, color palette, typography, 1-page usage guide", low: 950, high: 1400 },
+    { name: "Social graphic pack", note: "10 platform-ready assets, source files included", price: 250 },
+    { name: "Thumbnails", note: "Click-through designs · or 10 for $350", rate: 45, unit: "thumbnail", qtyLabel: "How many thumbnails?", qtyMin: 1 },
+    { name: "Pitch or investor deck", note: "Up to 15 slides, editable template delivered", low: 550, high: 850 },
+    { name: "Print collateral", note: "Flyer, poster, menu, or one-sheet; print-ready", low: 150, high: 225 },
+    { name: "Hourly (ad-hoc work)", note: "Small edits, overflow requests, quick turnarounds", rate: 50, unit: "hour", qtyLabel: "Estimated hours?", qtyMin: 1 },
+  ],
+  "Website Design": [
+    { name: "Single landing page", note: "One-page site for a launch, event, or offer", low: 50, high: 150 },
+    { name: "Small business site", note: "Up to 5 pages, mobile-optimized, basic SEO setup", low: 350, high: 500 },
+    { name: "CMS / e-commerce build", note: "Product catalog, payments, and admin training", low: 450, high: 750 },
+    { name: "Build from your designs", note: "You supply the design, we build and launch it", low: 350, high: 1500 },
+    { name: "Care plan · Essential", note: "Hosting, backups, security & uptime", monthly: 60, isPlan: true, features: ["Managed hosting", "Weekly backups", "Uptime monitoring", "Security & SSL"] },
+    { name: "Care plan · Standard", note: "Essential + edits & reporting", monthly: 90, isPlan: true, features: ["Everything in Essential", "2 hours of edits / month", "Monthly performance report", "Plugin & software updates"] },
+    { name: "Care plan · Priority", note: "Standard + priority support", monthly: 150, isPlan: true, features: ["Everything in Standard", "5 hours of edits / month", "24-hour response time", "Quarterly strategy call"] },
+  ],
+  "Content Services": [
+    { name: "Content day", note: "One shoot day, 15–20 finished pieces delivered", low: 850, high: 1200, shoot: true },
+    { name: "Ad creative sprint", note: "10 ad variants across 3 tested hook angles", price: 750 },
+    { name: "Single video ad", note: "3 hook options, 1 fully finished ad", low: 225, high: 350 },
+    { name: "Retainer · Starter", note: "8 short-form, 10 graphics, captions, calendar", monthly: 495, isPlan: true },
+    { name: "Retainer · Growth", note: "16 short-form, 1 long-form, 20 graphics, strategy", monthly: 1150, isPlan: true },
+    { name: "Retainer · Partner", note: "Full system, filming day, unlimited graphics, ad creative", monthly: 2200, isPlan: true },
+  ],
+};
+
+const MOTION_TYPES = ["Logo Animation", "Promotional / Advertisement Animation", "Social Media Animation", "Branding Animation", "Rebranding Animation", "Clothing Design Animation", "Other motion design"];
+const MOTION_RANGE = { low: 130, high: 1300 }; // billed at $65/hr (≈2–20 hrs)
+const CARE_PLANS = PACKAGES["Website Design"].filter((p) => p.isPlan);
+
+/* Per-category intake questions — realistic questions a creative would actually ask.
+   The last question in each set is the free-text brief (id "details"). */
+const QUESTIONS = {
+  "Start Small": [
+    { id: "purpose", l: "For", prompt: "Quick one — what's this for?", type: "choice", options: ["Personal", "Business / brand", "Event", "Other"] },
+    { id: "details", l: "Details", prompt: "Share the key details — style, colors, any references, and your deadline. The more you give me, the better I can nail it.", type: "longtext" },
+  ],
+  "Photography": [
+    { id: "setting", l: "Setting", prompt: "Indoor, outdoor, or studio?", type: "choice", options: ["Indoor", "Outdoor", "Studio", "Not sure yet"] },
+    { id: "vibe", l: "Vibe", prompt: "What vibe are you going for?", type: "choice", options: ["Bright & clean", "Moody & cinematic", "Editorial / high-fashion", "Natural / lifestyle", "Not sure — guide me"] },
+    { id: "usage", l: "Usage", prompt: "Where will these images live?", type: "choice", options: ["Social media", "Website", "Print / ads", "All of the above"] },
+    { id: "details", l: "Details", prompt: "Anything else? Shot list, wardrobe, props, must-have moments, references, and your deadline. The more detail, the better the result.", type: "longtext" },
+  ],
+  "Videography": [
+    { id: "goal", l: "Goal", prompt: "What's the main goal of this video?", type: "choice", options: ["Brand story", "Promo / ad", "Event coverage", "Interview / talking head", "Music video", "Other"] },
+    { id: "concept", l: "Concept", prompt: "Do you have a concept or script ready?", type: "choice", options: ["Fully scripted", "Rough idea", "Need help developing it"] },
+    { id: "format", l: "Format", prompt: "What final format do you need?", type: "choice", options: ["Vertical (Reels/TikTok)", "Horizontal (YouTube)", "Both", "Not sure"] },
+    { id: "details", l: "Details", prompt: "Tell me everything — talent on camera, locations, music/voiceover/captions, final length, references, and your deadline. The more detail, the tighter your quote.", type: "longtext" },
+  ],
+  "Video Editing": [
+    { id: "footage", l: "Footage", prompt: "Is your footage ready to go?", type: "choice", options: ["Yes, ready to send", "Some of it", "Not filmed yet"] },
+    { id: "platform", l: "Platform", prompt: "Where's this going to live?", type: "choice", options: ["TikTok / Reels / Shorts", "YouTube", "Paid ads", "Multiple platforms"] },
+    { id: "style", l: "Style", prompt: "What editing style are you after?", type: "choice", options: ["Fast & punchy", "Cinematic", "Clean & minimal", "Match my brand"] },
+    { id: "extras", l: "Include", prompt: "What should the edit include? (pick any)", type: "multi", options: ["Captions / subtitles", "Motion graphics", "Color grading", "Music & sound design", "Voiceover"] },
+    { id: "details", l: "Details", prompt: "Last thing — roughly how much raw footage, your target final length, any brand assets to follow, references you love, and your deadline.", type: "longtext" },
+  ],
+  "Graphic Design": [
+    { id: "brand", l: "Brand", prompt: "Are we starting fresh or matching an existing brand?", type: "choice", options: ["Brand new", "Match my existing brand", "Refreshing an old look"] },
+    { id: "style", l: "Style", prompt: "What style direction feels right?", type: "choice", options: ["Minimal & modern", "Bold & loud", "Luxury / elegant", "Playful / fun", "Retro / vintage", "Not sure — guide me"] },
+    { id: "colors", l: "Colors", prompt: "Any colors or palette in mind? (type them, or say 'open')", type: "text", placeholder: "e.g. navy + gold, or 'open to ideas'" },
+    { id: "details", l: "Details", prompt: "Now the important part: PLEASE give me as much detail as you can — font / typography preferences, examples or references (links or describe them), the deliverable formats you need, where it'll be used, and your deadline.", type: "longtext" },
+  ],
+  "Motion Design": [
+    { id: "duration", l: "Length", prompt: "Roughly how long should it run?", type: "choice", options: ["Under 10 sec", "10–30 sec", "30–60 sec", "Over a minute"] },
+    { id: "use", l: "Use", prompt: "Where will it live?", type: "choice", options: ["Intro / outro", "Social ad", "Logo sting", "Explainer", "Other"] },
+    { id: "brand", l: "Assets", prompt: "Any existing brand assets to match?", type: "choice", options: ["Yes, I'll provide them", "Starting fresh"] },
+    { id: "details", l: "Details", prompt: "Now the important part: PLEASE give me as much detail as you can — style direction, color palette, references (links or describe them), fonts, any sound design or music, and your deadline.", type: "longtext" },
+  ],
+  "Website Design": [
+    { id: "goal", l: "Goal", prompt: "What's the site's main job?", type: "choice", options: ["Sell products", "Book / schedule clients", "Showcase work", "Capture leads", "Inform / about"] },
+    { id: "content", l: "Content", prompt: "Do you have your content ready (copy, images, logo)?", type: "choice", options: ["All ready to go", "Some of it", "Need help creating it"] },
+    { id: "features", l: "Features", prompt: "Any features you'll need? (pick any)", type: "multi", options: ["Online payments", "Booking / scheduling", "Contact forms", "Blog", "E-commerce", "Email signup"] },
+    { id: "details", l: "Details", prompt: "Almost done — drop any reference sites you love, the pages you're picturing, brand assets you have, and your ideal launch date.", type: "longtext" },
+  ],
+  "Content Services": [
+    { id: "goal", l: "Goal", prompt: "What's the main goal?", type: "choice", options: ["Grow followers", "Drive sales", "Build brand awareness", "Launch something", "Stay consistent"] },
+    { id: "platforms", l: "Platforms", prompt: "Which platforms are we focused on? (pick any)", type: "multi", options: ["TikTok", "Instagram", "YouTube", "LinkedIn", "X / Twitter", "Facebook"] },
+    { id: "oncamera", l: "On camera", prompt: "Will you or your team appear on camera?", type: "choice", options: ["Yes, on camera", "Faceless / b-roll", "Mix of both"] },
+    { id: "niche", l: "Niche", prompt: "What's your industry or niche?", type: "text", placeholder: "e.g. fitness coaching, streetwear, real estate" },
+    { id: "details", l: "Details", prompt: "Last thing — tell me about your brand voice, your audience, a few creators or competitors whose content you like, and any content ideas or posting cadence you want.", type: "longtext" },
+  ],
+};
+
+const DISCIPLINE = {
+  "Photography": "professional photographer", "Videography": "professional videographer",
+  "Video Editing": "professional video editor", "Graphic Design": "professional graphic designer",
+  "Motion Design": "professional motion designer and animator", "Website Design": "professional web designer",
+  "Content Services": "professional content producer", "Start Small": "creative professional",
+};
+
+const priceText = (p) =>
+  p.isPlan ? `$${p.monthly}/mo`
+  : p.price != null ? `$${p.price}`
+  : p.low != null ? `$${p.low}–$${p.high}`
+  : `$${p.rate}/${p.unit}`;
+
+const round25 = (n) => Math.round(n / 25) * 25;
+
+/* ---------- Google Sheets receipt logging (via Apps Script Web App) ---------- */
+function sheetPayload(b, cfg, action) {
+  const free = cfg.freeRevisions ?? 2;
+  const rc = cfg.revisionCost ?? 50;
+  const extra = Math.max(0, (b.revUsed || 0) - free);
+  return {
+    action, id: b.id, month: b.month,
+    date: b.recordedDate || new Date(b.createdAt || Date.now()).toLocaleDateString("en-US"),
+    name: b.name || "Client",
+    category: b.service,
+    service: b.pkgName || b.service,
+    expenses: b.expenses || "",
+    revUsed: b.revUsed || 0, freeRev: free, extraRev: extra, revCost: extra * rc,
+    total: b.cost || 0, deposit: b.deposit || 0, balance: b.balance || 0,
+    isPlan: !!b.isPlan, status: b.status || "Deposit received", method: b.method || "",
+  };
+}
+function logToSheet(cfg, booking, action) {
+  if (!cfg || !cfg.sheetUrl) return;
+  try {
+    fetch(cfg.sheetUrl, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(sheetPayload(booking, cfg, action)) });
+  } catch {}
+}
+
+/* ---------- AI quote analysis (range packages + motion) ---------- */
+async function analyzeQuote({ discipline, projectLabel, description, low, high, leanHint }) {
+  const clamp = (n) => Math.max(low, Math.min(high, n));
+  const fallback = { quote: round25((low + high) / 2), factors: ["Scope estimated from your description", "Mid-range for a typical project of this type"], summary: "A mid-range quote based on a typical project of this type." };
+  try {
+    const prompt = `You are a pricing analyst for a ${discipline}. Quote this project.
+Project: ${projectLabel}
+Client description: """${description || "(none provided)"}"""
+
+Price strictly between $${low} and $${high} USD. ${leanHint}
+
+Respond with ONLY a JSON object — no markdown, no backticks, no prose — in exactly this shape:
+{"quote": <integer between ${low} and ${high}>, "factors": ["<short pricing driver>", "<short pricing driver>", "<short pricing driver>"], "summary": "<one plain sentence explaining the price>"}`;
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: "claude-sonnet-4-6", max_tokens: 1000, messages: [{ role: "user", content: prompt }] }),
+    });
+    const data = await r.json();
+    const text = (data.content || []).filter((i) => i.type === "text").map((i) => i.text).join("").replace(/```json|```/g, "").trim();
+    const parsed = JSON.parse(text);
+    let q = parseInt(parsed.quote, 10);
+    if (isNaN(q)) q = fallback.quote;
+    q = round25(clamp(q));
+    const factors = Array.isArray(parsed.factors) ? parsed.factors.slice(0, 4).filter(Boolean) : [];
+    return { quote: q, factors: factors.length ? factors : fallback.factors, summary: typeof parsed.summary === "string" ? parsed.summary : fallback.summary };
+  } catch { return fallback; }
+}
+
+/* ---------- logo mark ---------- */
+function LogoMark({ size = 30, src }) {
+  if (src) return <img src={src} alt="" style={{ height: size, width: "auto", display: "block" }} />;
+  return (
+    <svg viewBox="0 0 770.7 740.05" style={{ height: size, width: "auto", display: "block" }} xmlns="http://www.w3.org/2000/svg" aria-hidden>
+      <path fill="#8b7cf7" d="M464.93,191.67L406,14.89c-6.62-19.85-34.69-19.85-41.31,0l-58.93,176.78c-2.09,6.26,2.57,12.72,9.17,12.72h140.83c6.6,0,11.25-6.46,9.17-12.72Z" />
+      <path fill="#6648fe" d="M748.89,270.56H21.81c-21.07,0-29.85,26.95-12.83,39.36l104.26,76.02c3.71,2.7,8.18,4.16,12.77,4.16h122.72l-110.78,320.97c-6.93,20.09,16.08,37.19,33.32,24.76l147.92-106.72c3.68-2.66,6.43-6.4,7.87-10.7l76.31-228.31h241.34c4.59,0,9.06-1.46,12.77-4.16l104.23-76c17.02-12.41,8.24-39.36-12.83-39.36Z" />
+      <path fill="#8b7cf7" d="M539.04,471.65l-144.21,103.31c-4.53,3.24-4.54,9.97-.02,13.23l204.63,147.64c17.24,12.44,40.25-4.66,33.32-24.76l-81.26-235.46c-1.78-5.15-8.02-7.14-12.45-3.97Z" />
+    </svg>
+  );
+}
+function Lockup({ logo, business }) {
+  const parts = (business || "TeamTwinStar").match(/Star$/) ? [business.slice(0, -4), "Star"] : [business, ""];
+  return <div className="lockup"><LogoMark size={30} src={logo} /><span className="word">{parts[0]}<span className="s">{parts[1]}</span></span></div>;
+}
+function Sparkles() {
+  const sparks = useMemo(() => Array.from({ length: 26 }).map(() => ({ left: Math.random() * 100, size: 3 + Math.random() * 7, dur: 11 + Math.random() * 12, delay: Math.random() * 14 })), []);
+  return <div className="sparks" aria-hidden>{sparks.map((s, i) => <div key={i} className="spark" style={{ left: s.left + "%", width: s.size, height: s.size, animationDuration: s.dur + "s", animationDelay: s.delay + "s" }} />)}</div>;
+}
+function Warp({ on, label }) {
+  const streaks = useMemo(() => Array.from({ length: 60 }).map(() => ({ a: Math.random() * 360, d: Math.random() * 0.25 })), [on]);
+  const stars = useMemo(() => Array.from({ length: 7 }).map(() => ({ x: 10 + Math.random() * 80, y: 10 + Math.random() * 80, d: Math.random() * 0.3 })), [on]);
+  return (
+    <div className={"warp" + (on ? " on" : "")}>
+      {on && streaks.map((s, i) => <span key={i} className="streak" style={{ ["--a"]: s.a + "deg", animationDelay: s.d + "s" }} />)}
+      {on && stars.map((s, i) => <span key={i} className="warpstar" style={{ left: s.x + "%", top: s.y + "%", animationDelay: s.d + "s" }}>✦</span>)}
+      {on && <div className="warplabel">✦ {label || "Plotting your course…"}</div>}
+    </div>
+  );
+}
+function Avatar({ src, owner }) { return src ? <img className="av" src={src} alt="" /> : <div className="av">{(owner || "K")[0].toUpperCase()}</div>; }
+function Typing({ avatar, owner }) { return <div className="row"><Avatar src={avatar} owner={owner} /><div className="bub bot typing"><i /><i /><i /></div></div>; }
+function Bubble({ from, children, avatar, owner }) {
+  const me = from === "me";
+  return <div className={"row" + (me ? " me" : "")}>{!me && <Avatar src={avatar} owner={owner} />}<div className={"bub " + (me ? "me" : "bot")}>{children}</div></div>;
+}
+
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const fmtKey = (d) => d.toISOString().slice(0, 10);
+function Calendar({ blocked, onPick, picked }) {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const [view, setView] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
+  const y = view.getFullYear(), m = view.getMonth();
+  const first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate();
+  const cells = [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
+  const minView = new Date(today.getFullYear(), today.getMonth(), 1);
+  return (
+    <div>
+      <div className="calhead">
+        <button className="navb" onClick={() => setView(new Date(y, m - 1, 1))} disabled={view <= minView} style={{ opacity: view <= minView ? .35 : 1 }}>‹</button>
+        <b>{MONTHS[m]} {y}</b>
+        <button className="navb" onClick={() => setView(new Date(y, m + 1, 1))}>›</button>
+      </div>
+      <div className="dow">{["S","M","T","W","T","F","S"].map((d, i) => <span key={i}>{d}</span>)}</div>
+      <div className="grid">
+        {cells.map((d, i) => {
+          if (!d) return <div key={i} />;
+          const date = new Date(y, m, d), key = fmtKey(date);
+          const closed = date < today || blocked.includes(key);
+          return <button key={i} className={"day" + (closed ? "" : " open") + (picked === key ? " on" : "")} disabled={closed} onClick={() => onPick(key)}>{d}</button>;
+        })}
+      </div>
+      <div className="legend"><span><i className="dot" style={{ background: "#22c55e" }} /> Open</span><span><i className="dot" style={{ background: "#cdc8e6" }} /> Closed</span></div>
+    </div>
+  );
+}
+
+const PAYS = [
+  { key: "cashapp", name: "Cash App", bg: "#00D632", glyph: "$" },
+  { key: "venmo", name: "Venmo", bg: "#008CFF", glyph: "V" },
+  { key: "applepay", name: "Apple Pay", bg: "#111111", glyph: "" },
+];
+
+/* ================================================================== */
+function App() {
+  const [cfg, setCfg] = useState(DEFAULTS);
+  const [blocked, setBlocked] = useState([]);
+  const [bookings, setBookings] = useState([]);
+
+  useEffect(() => {
+    (async () => {
+      const c = await store.get("settings:config");
+      const b = await store.get("calendar:blocked");
+      const bk = await store.get("bookings:all");
+      if (c) setCfg({ ...DEFAULTS, ...c, payments: { ...DEFAULTS.payments, ...(c.payments || {}) }, portfolios: { ...DEFAULTS.portfolios, ...(c.portfolios || {}) } });
+      if (b) setBlocked(b);
+      if (bk) setBookings(bk);
+    })();
+  }, []);
+  useEffect(() => {
+    if (!document.getElementById("tts-font")) {
+      const l = document.createElement("link"); l.id = "tts-font"; l.rel = "stylesheet";
+      l.href = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap";
+      document.head.appendChild(l);
+    }
+  }, []);
+
+  const saveCfg = (n) => { setCfg(n); store.set("settings:config", n); };
+  const saveBlocked = (n) => { setBlocked(n); store.set("calendar:blocked", n); };
+  const saveBookings = (n) => { setBookings(n); store.set("bookings:all", n); };
+  const [mode, setMode] = useState("client");
+
+  return (
+    <div className="tts">
+      <style>{STYLE}</style>
+      <Sparkles />
+      <div className="header">
+        <Lockup logo={cfg.logo} business={cfg.business} />
+        {mode === "client" ? <button className="lockbtn" onClick={() => setMode("admin")}>● Owner</button> : <button className="lockbtn" onClick={() => setMode("client")}>← Exit</button>}
+      </div>
+      {mode === "client"
+        ? <ClientFlow cfg={cfg} blocked={blocked} bookings={bookings} saveBookings={saveBookings} />
+        : <Admin cfg={cfg} saveCfg={saveCfg} blocked={blocked} saveBlocked={saveBlocked} bookings={bookings} saveBookings={saveBookings} />}
+      <div className="footer"><Lockup logo={cfg.logo} business={cfg.business} /><span>© {new Date().getFullYear()} {cfg.business} LLC</span></div>
+    </div>
+  );
+}
+
+/* ========================= CLIENT ========================= */
+function ClientFlow({ cfg, blocked, bookings, saveBookings }) {
+  const [stage, setStage] = useState("hero");
+  const [service, setService] = useState(null);
+  const [warp, setWarp] = useState(false);
+  const lastBooking = useRef(null);
+  const go = (next) => { setWarp(true); setTimeout(() => setStage(next), 600); setTimeout(() => setWarp(false), 1100); };
+  const warpLabels = { service: "Lining up the deals…", contentIntro: "Pulling up the numbers…", chat: "Entering the studio…", done: "Sealing it in the stars…" };
+  return (
+    <>
+      <Warp on={warp} label={warpLabels[stage]} />
+      <div className="wrap">
+        {stage === "hero" && <Hero cfg={cfg} onStart={() => go("service")} />}
+        {stage === "service" && <ServicePick onBack={() => go("hero")} onPick={(s) => { setService(s); go(s === "Content Services" ? "contentIntro" : "chat"); }} />}
+        {stage === "contentIntro" && <ContentShowcase onContinue={() => go("chat")} onBack={() => go("service")} />}
+        {stage === "chat" && (
+          <ChatFlow cfg={cfg} service={service} blocked={blocked} onBack={() => go("service")}
+            onComplete={(payload) => {
+              const now = new Date();
+              const expenses = [];
+              if (payload.multicam) expenses.push("Multi-camera $200");
+              if (payload.miles > 0) expenses.push(`Travel ${payload.miles}mi $${Math.round(payload.miles * 0.75)}`);
+              const booking = {
+                id: Date.now(), service, ...payload,
+                month: now.toLocaleString("en-US", { month: "long", year: "numeric" }),
+                recordedDate: now.toLocaleDateString("en-US"),
+                expenses: expenses.join("; "), revUsed: 0,
+                status: "Deposit received", createdAt: now.toISOString(),
+              };
+              lastBooking.current = booking;
+              saveBookings([booking, ...bookings]);
+              logToSheet(cfg, booking, "deposit");
+              go("done");
+            }} />
+        )}
+        {stage === "done" && <Done cfg={cfg} booking={lastBooking.current} onRestart={() => { setService(null); go("hero"); }} />}
+      </div>
+    </>
+  );
+}
+
+function Hero({ cfg, onStart }) {
+  const open = (url) => { try { window.open(url, "_blank", "noopener"); } catch {} };
+  return (
+    <div className="hero">
+      <div className="summerfx" aria-hidden><span className="sfx sun">☀️</span><span className="sfx palm">🌴</span><span className="ball" /></div>
+      <h1 className="brandtitle"><span className="st1">{APP_NAME}</span><span className="st2">bookings</span></h1>
+      <div className="sub">Creative · Content · Digital</div>
+      <div><span className="founding">Founding Client Rates · locked through 2026</span></div>
+      <p className="tag">Creative that earns its keep — brand, video, photography, websites, and the content systems that keep you visible. Pick a service, lock it in, and reserve with a 50% deposit.</p>
+      <div className="ports">
+        <button className="port" onClick={() => open(cfg.portfolios.behance)}><span style={{ color: "#1769ff", fontWeight: 800 }}>Bē</span> Behance</button>
+        <button className="port" onClick={() => open(cfg.portfolios.instagram)}><span style={{ color: "#E1306C", fontWeight: 800 }}>◉</span> Instagram</button>
+      </div>
+      <div style={{ marginTop: 26, position: "relative", zIndex: 1 }}><button className="btn" onClick={onStart}>See the menu →</button></div>
+    </div>
+  );
+}
+
+function ServicePick({ onPick, onBack }) {
+  const [sel, setSel] = useState(null);
+  const core = SERVICES.filter((s) => s.key !== "Start Small" && s.key !== "Content Services");
+  const pick = (k) => { setSel(k); setTimeout(() => onPick(k), 220); };
+  return (
+    <div style={{ padding: "26px 0 6px" }}>
+      <button className="back" onClick={onBack}>← Back</button>
+      <h2 className="center" style={{ fontSize: 24, fontWeight: 800, margin: "8px 0 2px" }}>What can I create for you?</h2>
+      <p className="center" style={{ color: "#7c75a8", fontSize: 14, marginTop: 0 }}>Pick a category to see the menu.</p>
+
+      <div className="grp">
+        <div className="grphead">⭐ Start Small</div>
+        <p className="grpdesc">New here, or just testing the waters? These are low-commitment, fixed-price ways to try working together — quick wins with no big contract or long timeline. Ideal if you want to see the quality firsthand before booking a larger project.</p>
+        <button className="btn" onClick={() => pick("Start Small")}>Browse Start Small →</button>
+      </div>
+
+      <div className="grp" style={{ marginTop: 18 }}>
+        <div className="grphead">🗓️ Content Services</div>
+        <p className="grpdesc">Done-for-you content systems for brands, businesses, and creators. I run the full pipeline — content strategy, short-form video, graphics, and the posting calendar that keeps you visible — turning attention into real growth. Tap to see the results I've generated and the packages.</p>
+        <button className="btn" onClick={() => pick("Content Services")}>See results & packages →</button>
+      </div>
+
+      <div className="grp" style={{ marginTop: 18 }}>
+        <div className="grphead">🎨 Core Services</div>
+        <p className="grpdesc">My individual services, à la carte. Tap any one to open its full menu and see live pricing for every option.</p>
+        <div className="svc" style={{ marginTop: 4 }}>
+          {core.map((s) => (
+            <button key={s.key} className="card" style={sel === s.key ? { borderColor: "#6647FF", boxShadow: "0 0 0 3px rgba(140,125,247,.4)" } : {}} onClick={() => pick(s.key)}>
+              <span className="ic">{s.icon}</span>
+              <span style={{ flex: 1 }}><h3>{s.key}</h3><p>{s.desc}</p></span>
+              <span className="chev">→</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ContentShowcase({ onContinue, onBack }) {
+  const stats = [
+    { v: "100K+", l: "Followers grown across brand accounts" },
+    { v: "0 → 10K", l: "City account, solo, in under one month" },
+    { v: "2.5M+", l: "Impressions generated" },
+    { v: "1.5M+", l: "Views across personal channels" },
+  ];
+  const wins = [
+    "Scaled a city-specific account 0 → 10K+ solo in under a month",
+    "Grew multiple brand accounts to 10K–100K+ followers",
+    "Helped multiple brand accounts land official Instagram verification",
+    "Branded ad creative that contributed to company growth & valuation",
+    "Post-production & motion for a championship-winning esports org",
+    "Recognized by Scuf Gaming for motion design & 3D animation",
+  ];
+  const clients = ["Vitamin Water", "Sony", "UnitedMasters", "Bandana Jobs", "Team WaR Esports", "SideTalkNYC", "Chef Debb NYC", "Amber Gwin", "Recording artists & creators"];
+  const niches = ["Careers & jobs", "Music & artists", "Esports & gaming", "Lifestyle & brand", "Events & culture"];
+  return (
+    <div style={{ padding: "22px 0 6px" }}>
+      <button className="back" onClick={onBack}>← Back</button>
+      <h2 className="center" style={{ fontSize: 25, fontWeight: 800, margin: "6px 0 6px" }}>Content Services</h2>
+      <p className="center" style={{ color: "#6c659a", fontSize: 14, lineHeight: 1.55, maxWidth: 470, margin: "0 auto" }}>
+        Done-for-you content systems for brands, businesses, and creators. I handle the whole pipeline — strategy, short-form video, graphics, and the posting calendar that turns attention into growth — so you stay consistent and visible without the burnout. Here's a snapshot of what that's produced across years and niches.
+      </p>
+      <div className="statgrid">
+        {stats.map((s, i) => <div className="stattile" key={i}><div className="sv">{s.v}</div><div className="sl">{s.l}</div></div>)}
+      </div>
+      <div className="grplabel">Viral & growth wins</div>
+      {wins.map((w, i) => <div className="winrow" key={i}><span className="st">✦</span><span>{w}</span></div>)}
+      <div className="grplabel">Trusted by</div>
+      <div className="chips">{clients.map((c, i) => <span className="chip" key={i}>{c}</span>)}</div>
+      <div className="grplabel">Niches I've grown</div>
+      <div className="chips">{niches.map((c, i) => <span className="chip" key={i}>{c}</span>)}</div>
+      <button className="btn" style={{ marginTop: 24 }} onClick={onContinue}>See content packages →</button>
+    </div>
+  );
+}
+
+function ChatFlow({ cfg, service, blocked, onComplete, onBack }) {
+  const isMotion = service === "Motion Design";
+  const pkgList = PACKAGES[service] || [];
+  const depositPct = cfg.depositPct || 50;
+
+  const motionSteps = isMotion ? ["welcome", "name", "mdim", "mtype", ...QUESTIONS["Motion Design"].map((_, i) => "q" + i), "review", "pay"] : null;
+  const [script, setScript] = useState(isMotion ? motionSteps : ["welcome", "name", "package"]);
+  const [idx, setIdx] = useState(0);
+  const [msgs, setMsgs] = useState([]);
+  const [showInput, setShowInput] = useState(false);
+  const [answers, setAnswers] = useState({});
+  const endRef = useRef(null);
+  const cur = script[idx];
+  const pkg = answers.pkg;
+  const isRangeAI = isMotion || (pkg && pkg.low != null);
+
+  const prompt = (() => {
+    const name = answers.name || "there";
+    const qm = /^q(\d+)$/.exec(cur);
+    if (qm) { const q = (QUESTIONS[service] || [])[+qm[1]]; return q ? q.prompt : ""; }
+    switch (cur) {
+      case "welcome": return `Hey! I'm ${cfg.ownerName} 👋 You're looking at ${service} — let's find your fit. ✦`;
+      case "name": return "First — what's your name?";
+      case "package": return `Nice to meet you, ${name}! Here's the ${service} menu — tap what fits. Everything's at the 2026 Founding Client Rate.`;
+      case "careplan": return "Nice — want ongoing care once it's live? Here are the monthly plans, or skip for now.";
+      case "mdim": return `Nice to meet you, ${name}! Is this 2D or 3D motion design?`;
+      case "mtype": return `And what type of ${answers.mdim || ""} motion project would you like done?`;
+      case "date": return "Which day works? Green dots are open to book.";
+      case "place": return "Where are you located? Drop the city or general area.";
+      case "travel": return "Are you open to traveling to multiple locations?";
+      case "addons": return "Any production add-ons for your shoot?";
+      case "qty": return pkg?.qtyLabel || "How many?";
+      case "review": return "Here's your quote ✦";
+      case "pay": return "Last step — reserve your booking 👇";
+      default: return "";
+    }
+  })();
+
+  useEffect(() => {
+    setShowInput(false);
+    const t = setTimeout(() => { setMsgs((m) => [...m, { from: "bot", text: prompt }]); setTimeout(() => setShowInput(true), 250); }, 850);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line
+  }, [idx]);
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs, showInput]);
+
+  const advance = (echo, patch, skip = 0) => {
+    if (echo) setMsgs((m) => [...m, { from: "me", text: echo }]);
+    if (patch) setAnswers((a) => ({ ...a, ...patch }));
+    setShowInput(false);
+    setTimeout(() => setIdx((i) => i + 1 + skip), 350);
+  };
+
+  const buildTail = (p) => {
+    const t = [];
+    if (!p.isPlan) {
+      if (p.shoot) t.push("date", "place", "travel");
+      if (service === "Videography" && p.addons) t.push("addons");
+      if (p.rate != null) t.push("qty");
+      if (service === "Website Design") t.push("careplan");
+    }
+    (QUESTIONS[service] || []).forEach((_, i) => t.push("q" + i));
+    t.push("review", "pay");
+    return t;
+  };
+  const choosePackage = (p) => {
+    setMsgs((m) => [...m, { from: "me", text: p.name }]);
+    setAnswers((a) => ({ ...a, pkg: p }));
+    setScript((s) => [...s.slice(0, 3), ...buildTail(p)]);
+    setShowInput(false);
+    setTimeout(() => setIdx((i) => i + 1), 350);
+  };
+
+  const compileBrief = (merged) => {
+    const qs = QUESTIONS[service] || [];
+    const parts = qs.filter((q) => q.type !== "longtext").map((q) => {
+      const v = merged[q.id];
+      if (v == null || v === "" || (Array.isArray(v) && !v.length)) return null;
+      return `${q.l}: ${Array.isArray(v) ? v.join(", ") : v}`;
+    }).filter(Boolean);
+    if (merged.datePretty) parts.push(`Date: ${merged.datePretty}`);
+    if (merged.place) parts.push(`Location: ${merged.place}${merged.travel === "Yes" ? " (open to travel)" : ""}`);
+    const d = merged.details && merged.details !== "(no extra details)" ? `\nClient notes: ${merged.details}` : "";
+    return parts.join("\n") + d;
+  };
+
+  const answerQuestion = async (q, value, echo, isLast) => {
+    setMsgs((m) => [...m, { from: "me", text: echo }]);
+    const patch = { [q.id]: value };
+    setAnswers((a) => ({ ...a, ...patch }));
+    setShowInput(false);
+    if (isLast && isRangeAI) {
+      setMsgs((m) => [...m, { from: "bot", text: "Love it — let me review everything and put a number on it. ✦" }]);
+      const merged = { ...answers, ...patch };
+      const low = isMotion ? MOTION_RANGE.low : pkg.low;
+      const high = isMotion ? MOTION_RANGE.high : pkg.high;
+      const label = isMotion ? `${answers.mdim} ${answers.mtype}` : pkg.name;
+      const leanHint = isMotion
+        ? `Billed around $65/hour. Lean toward $${low} for short simple 2D; toward $${high} for 3D, longer runtime, complex rigging or illustration, or fast turnaround. Treat 3D as more involved than 2D.`
+        : `Lean toward $${low} for simpler, smaller scope. Lean toward $${high} for larger scope, more deliverables, complexity, extra revision rounds, or fast turnaround.`;
+      const res = await analyzeQuote({ discipline: DISCIPLINE[service] || "creative professional", projectLabel: label, description: compileBrief(merged), low, high, leanHint });
+      setAnswers((a) => ({ ...a, aiQuote: res.quote, aiFactors: res.factors, aiSummary: res.summary }));
+      setTimeout(() => setIdx((i) => i + 1), 400);
+    } else {
+      setTimeout(() => setIdx((i) => i + 1), 350);
+    }
+  };
+
+  const cost = useMemo(() => {
+    if (isMotion) {
+      const total = answers.aiQuote || round25((MOTION_RANGE.low + MOTION_RANGE.high) / 2);
+      return { kind: "quote", total, analyzed: true, low: MOTION_RANGE.low, high: MOTION_RANGE.high, factors: answers.aiFactors || [], summary: answers.aiSummary || "", lines: [{ label: `${answers.mdim || ""} ${answers.mtype || "motion"} (billed at $65/hr)`, amt: total }] };
+    }
+    if (!pkg) return { total: 0, lines: [] };
+    if (pkg.isPlan) return { kind: "plan", isPlan: true, total: pkg.monthly, lines: [] };
+    let total = 0; const lines = []; let analyzed = false;
+    if (pkg.price != null) { total = pkg.price; lines.push({ label: pkg.name, amt: pkg.price }); }
+    else if (pkg.rate != null) {
+      const q = answers.qty || pkg.qtyMin || 1; let amt = pkg.rate * q;
+      if (pkg.min && amt < pkg.min) { amt = pkg.min; lines.push({ label: `${pkg.name} · minimum`, amt }); }
+      else lines.push({ label: `${pkg.name} · ${q} ${pkg.unit}${q > 1 ? "s" : ""} × $${pkg.rate}`, amt });
+      total = amt;
+    } else if (pkg.low != null) {
+      analyzed = true; total = answers.aiQuote || round25((pkg.low + pkg.high) / 2);
+      lines.push({ label: pkg.name, amt: total });
+    }
+    if (answers.multicam) { total += 200; lines.push({ label: "Multi-camera add-on", amt: 200 }); }
+    if (answers.miles > 0) { const mt = Math.round(answers.miles * 0.75); total += mt; lines.push({ label: `Travel · ${answers.miles} mi × $0.75`, amt: mt }); }
+    return { kind: pkg.low != null ? "quote" : "fixed", total, lines, analyzed, low: pkg.low, high: pkg.high, factors: answers.aiFactors, summary: answers.aiSummary };
+  }, [answers, isMotion, pkg, service]);
+
+  const reviewLabel = isMotion ? `${answers.mdim || ""} ${answers.mtype || ""}`.trim() : (pkg ? pkg.name : service);
+  const deposit = cost.isPlan ? cost.total : Math.max(1, Math.round(cost.total * depositPct / 100));
+  const balance = cost.isPlan ? 0 : cost.total - deposit;
+  const slowTurn = service === "Website Design" || /Long-form|Brand film/.test(reviewLabel);
+  const qm2 = /^q(\d+)$/.exec(cur);
+  const curQ = qm2 ? (QUESTIONS[service] || [])[+qm2[1]] : null;
+  const curQLast = qm2 ? +qm2[1] === (QUESTIONS[service] || []).length - 1 : false;
+  const briefPairs = (QUESTIONS[service] || []).filter((q) => q.type !== "longtext" && answers[q.id] != null && answers[q.id] !== "" && !(Array.isArray(answers[q.id]) && !answers[q.id].length)).map((q) => ({ l: q.l, v: Array.isArray(answers[q.id]) ? answers[q.id].join(", ") : answers[q.id] }));
+
+  return (
+    <div style={{ padding: "16px 0 0" }}>
+      <button className="back" onClick={onBack}>← Change service</button>
+      <div className="chat">
+        {msgs.map((m, i) => <Bubble key={i} from={m.from} avatar={cfg.avatar} owner={cfg.ownerName}>{m.text}</Bubble>)}
+        {!showInput && <Typing avatar={cfg.avatar} owner={cfg.ownerName} />}
+        <div ref={endRef} />
+      </div>
+
+      {showInput && (
+        <div style={{ marginBottom: 20 }}>
+          {cur === "welcome" && <button className="btn" onClick={() => advance("Let's go ✦")}>Let's go ✦</button>}
+          {cur === "name" && <TextInput placeholder="Your name" onSubmit={(v) => advance(v, { name: v })} />}
+
+          {cur === "package" && (
+            <div className="svc" style={{ marginTop: 6 }}>
+              {(service === "Website Design" ? pkgList.filter((p) => !p.isPlan) : pkgList).map((p) => (
+                <button key={p.name} className="pkgbtn" onClick={() => choosePackage(p)}>
+                  <span><div className="pn">{p.name}</div><div className="pd">{p.note}</div></span>
+                  <span className="pp">{priceText(p)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {cur === "careplan" && (
+            <div>
+              <div className="svc" style={{ marginTop: 6 }}>
+                {CARE_PLANS.map((p) => {
+                  const label = p.name.replace("Care plan · ", "");
+                  return (
+                    <button key={p.name} className="planpick" onClick={() => advance(`${label} care plan`, { carePlan: p })}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
+                        <span style={{ fontWeight: 800, fontSize: 15 }}>{label}</span>
+                        <span style={{ fontWeight: 800, color: "#6647FF" }}>${p.monthly}/mo</span>
+                      </div>
+                      <ul style={{ margin: "8px 0 0", paddingLeft: 18, fontSize: 12.5, color: "#6c659a", lineHeight: 1.6 }}>
+                        {p.features.map((f, i) => <li key={i}>{f}</li>)}
+                      </ul>
+                    </button>
+                  );
+                })}
+              </div>
+              <button className="btn ghost" style={{ marginTop: 10 }} onClick={() => advance("No plan for now", { carePlan: null })}>No plan for now</button>
+            </div>
+          )}
+
+          {cur === "mdim" && (
+            <div className="btnrow">
+              <button className="btn" style={{ flex: 1 }} onClick={() => advance("2D", { mdim: "2D" })}>2D</button>
+              <button className="btn" style={{ flex: 1 }} onClick={() => advance("3D", { mdim: "3D" })}>3D</button>
+            </div>
+          )}
+          {cur === "mtype" && <div className="svc">{MOTION_TYPES.map((t) => <button key={t} className="btn ghost" onClick={() => advance(t, { mtype: t })}>{t}</button>)}</div>}
+
+          {cur === "date" && (
+            <div className="panel">
+              <Calendar blocked={blocked} picked={answers.date} onPick={(key) => {
+                const pretty = new Date(key + "T00:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+                advance(pretty, { date: key, datePretty: pretty });
+              }} />
+            </div>
+          )}
+          {cur === "place" && <TextInput placeholder="e.g. Brooklyn, NY" onSubmit={(v) => advance(v, { place: v })} />}
+          {cur === "travel" && (
+            <div className="btnrow">
+              <button className="btn" style={{ flex: 1 }} onClick={() => advance("Yes, I can travel", { travel: "Yes" })}>Yes, I can travel</button>
+              <button className="btn ghost" style={{ flex: 1 }} onClick={() => advance("One location only", { travel: "No" })}>One location</button>
+            </div>
+          )}
+
+          {cur === "addons" && <AddonPicker onConfirm={(a) => advance(a.echo, { multicam: a.multicam, miles: a.miles })} />}
+          {cur === "qty" && <QtyInput pkg={pkg} onConfirm={(q) => advance(`${q} ${pkg.unit}${q > 1 ? "s" : ""}`, { qty: q })} />}
+
+          {curQ && <QuestionInput q={curQ} isLast={curQLast} onAnswer={answerQuestion} />}
+
+          {cur === "review" && (
+            <div className="bill">
+              <span className="badge">Founding Client Rate · locked 12 months</span>
+              <div className="bline"><span>Service</span><b>{reviewLabel}</b></div>
+              {answers.datePretty && <div className="bline"><span>Date</span><b>{answers.datePretty}</b></div>}
+              {answers.place && <div className="bline"><span>Location</span><b>{answers.place}{answers.travel === "Yes" ? " · will travel" : ""}</b></div>}
+              {briefPairs.map((p, i) => <div key={"bp" + i} className="bline"><span>{p.l}</span><b style={{ maxWidth: "62%", textAlign: "right" }}>{p.v}</b></div>)}
+              {cost.lines.map((l, i) => <div key={i} className="bline"><span>{l.label}</span><b>${l.amt.toLocaleString()}</b></div>)}
+              {cost.analyzed && (
+                <div className="aibox">
+                  <div className="h">How I priced it</div>
+                  {cost.summary && <p>{cost.summary}</p>}
+                  {cost.factors?.length > 0 && <ul>{cost.factors.map((f, i) => <li key={i}>{f}</li>)}</ul>}
+                </div>
+              )}
+              {cost.isPlan ? (
+                <>
+                  <div className="btot"><b>Monthly</b><span className="amt">${cost.total.toLocaleString()}<small>/mo</small></span></div>
+                  <div className="terms">{service === "Content Services" ? "Month-to-month after an initial 3-month term. " : "Month-to-month. "}Cancel per terms. First month due to start.</div>
+                </>
+              ) : (
+                <>
+                  <div className="btot"><b>Project total</b><span className="amt">${cost.total.toLocaleString()}</span></div>
+                  <div className="deposit">
+                    <div className="d1">{depositPct}% deposit to reserve</div>
+                    <div className="d2">${deposit.toLocaleString()}<small> due now</small></div>
+                    <div className="d3">Balance ${balance.toLocaleString()} due on delivery</div>
+                  </div>
+                  <div className="terms">2 revision rounds included (extra rounds $50 each). Standard turnaround {slowTurn ? "10–14" : "5–7"} business days · rush under 48h +40% when the calendar allows. You own the final files.</div>
+                  {answers.carePlan && (
+                    <div className="terms" style={{ background: "#f3f1ff", borderColor: "#e2dbff", color: "#4b3fa8" }}>
+                      <b>{answers.carePlan.name.replace("Care plan · ", "")} care plan</b> — ${answers.carePlan.monthly}/mo, begins after your site launches (billed separately).
+                    </div>
+                  )}
+                </>
+              )}
+              <button className="btn" style={{ marginTop: 14 }} onClick={() => advance("Sounds good — let's book it")}>Continue to payment →</button>
+            </div>
+          )}
+
+          {cur === "pay" && (
+            <Payment cfg={cfg} cost={cost} deposit={deposit} balance={balance} depositPct={depositPct} carePlan={answers.carePlan}
+              onPaid={(method) => onComplete({ ...answers, pkgName: reviewLabel, cost: cost.total, deposit, balance, isPlan: !!cost.isPlan, method })} />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TextInput({ placeholder, button = "Continue", onSubmit, multiline, allowEmpty }) {
+  const [v, setV] = useState("");
+  const ok = allowEmpty || v.trim();
+  return (
+    <div className="panel">
+      {multiline
+        ? <textarea className="field" placeholder={placeholder} value={v} onChange={(e) => setV(e.target.value)} />
+        : <input className="field" placeholder={placeholder} value={v} autoFocus onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === "Enter" && ok && onSubmit(v.trim())} />}
+      <button className="btn" style={{ marginTop: 12 }} disabled={!ok} onClick={() => onSubmit(v.trim())}>{button}</button>
+    </div>
+  );
+}
+
+function MultiSelect({ q, isLast, onAnswer }) {
+  const [sel, setSel] = useState([]);
+  const toggle = (o) => setSel((s) => s.includes(o) ? s.filter((x) => x !== o) : [...s, o]);
+  return (
+    <div>
+      <div className="svc" style={{ marginTop: 6 }}>
+        {q.options.map((o) => {
+          const on = sel.includes(o);
+          return <button key={o} className="btn ghost" style={on ? { borderColor: "#6647FF", background: "#f3f1ff", color: "#6647FF" } : {}} onClick={() => toggle(o)}>{on ? "✓ " : ""}{o}</button>;
+        })}
+      </div>
+      <button className="btn" style={{ marginTop: 10 }} disabled={!sel.length} onClick={() => onAnswer(q, sel, sel.join(", "), isLast)}>Continue</button>
+    </div>
+  );
+}
+
+function QuestionInput({ q, isLast, onAnswer }) {
+  if (q.type === "choice") {
+    return <div className="svc" style={{ marginTop: 6 }}>{q.options.map((o) => <button key={o} className="btn ghost" onClick={() => onAnswer(q, o, o, isLast)}>{o}</button>)}</div>;
+  }
+  if (q.type === "multi") return <MultiSelect q={q} isLast={isLast} onAnswer={onAnswer} />;
+  if (q.type === "text") return <TextInput placeholder={q.placeholder || "Type your answer"} onSubmit={(v) => onAnswer(q, v, v, isLast)} />;
+  return <TextInput multiline allowEmpty button="Send" placeholder="Type your details here…" onSubmit={(v) => onAnswer(q, v || "(no extra details)", v || "(no extra details)", isLast)} />;
+}
+
+function QtyInput({ pkg, onConfirm }) {
+  const min = pkg.qtyMin || 1;
+  const [q, setQ] = useState(min);
+  const est = pkg.min && pkg.rate * q < pkg.min ? pkg.min : pkg.rate * q;
+  return (
+    <div className="panel">
+      <div className="qtyrow">
+        <button className="stepbtn" onClick={() => setQ((n) => Math.max(min, n - 1))}>−</button>
+        <div className="qtyval">{q}</div>
+        <button className="stepbtn" onClick={() => setQ((n) => n + 1)}>+</button>
+      </div>
+      <div className="summary center" style={{ color: "#6647FF", fontWeight: 800 }}>Est. ${est.toLocaleString()}{pkg.min && pkg.rate * q < pkg.min ? " (minimum)" : ""}</div>
+      <button className="btn" style={{ marginTop: 12 }} onClick={() => onConfirm(q)}>Confirm</button>
+    </div>
+  );
+}
+
+function AddonPicker({ onConfirm }) {
+  const [mc, setMc] = useState(false);
+  const [miles, setMiles] = useState("");
+  const m = parseInt(miles, 10) || 0;
+  return (
+    <div className="panel">
+      <div className={"toggle" + (mc ? " on" : "")} onClick={() => setMc((v) => !v)} role="button">
+        <span><div className="tn">Multi-camera</div><div className="tp">Second angle for interviews & live capture</div></span>
+        <span style={{ fontWeight: 800, color: "#6647FF" }}>{mc ? "✓ +$200" : "+$200"}</span>
+      </div>
+      <span className="lab">Travel beyond 30 miles ($0.75/mi)</span>
+      <input className="field" type="number" placeholder="Miles beyond 30 (optional)" value={miles} onChange={(e) => setMiles(e.target.value)} />
+      <button className="btn" style={{ marginTop: 12 }}
+        onClick={() => onConfirm({ multicam: mc, miles: m, echo: [mc ? "Multi-camera" : null, m > 0 ? `${m} mi travel` : null].filter(Boolean).join(" · ") || "No add-ons" })}>
+        Continue
+      </button>
+    </div>
+  );
+}
+
+function Payment({ cfg, cost, deposit, balance, depositPct, carePlan, onPaid }) {
+  const [copied, setCopied] = useState(""); const [picked, setPicked] = useState(null);
+  const isPlan = cost.isPlan;
+  const sendAmt = isPlan ? cost.total : deposit;
+  const copy = (text, tag) => { try { navigator.clipboard.writeText(text); } catch {} setCopied(tag); setTimeout(() => setCopied(""), 1400); };
+  return (
+    <div>
+      <div className="pinfo">
+        {isPlan
+          ? <><b>How to pay:</b> this is a monthly plan. Pick a method, tap <b>Copy</b> for my handle, and send your first month — <b>${cost.total.toLocaleString()}</b> — through that app or iMessage. Add your name in the note so I can match it to you.</>
+          : <><b>How to pay:</b> a {depositPct}% deposit reserves your booking. Pick a method, tap <b>Copy</b> for my handle, and send <b>${deposit.toLocaleString()}</b> now through that app or iMessage — the ${balance.toLocaleString()} balance is due on delivery. Add your name in the note so I can match it to you.</>}
+      </div>
+      <div className="amtbar">
+        <div><div className="l">{isPlan ? "First month" : `${depositPct}% deposit now`}</div><div className="v">${sendAmt.toLocaleString()}</div></div>
+        <button onClick={() => copy(String(sendAmt), "amt")}>{copied === "amt" ? "Copied ✓" : "Copy amount"}</button>
+      </div>
+      {!isPlan && balance > 0 && <p className="center note" style={{ margin: "0 0 6px" }}>Balance due on delivery: ${balance.toLocaleString()}</p>}
+      {carePlan && <p className="center note" style={{ margin: "0 0 10px" }}>+ {carePlan.name.replace("Care plan · ", "")} care plan (${carePlan.monthly}/mo) starts at launch, billed separately.</p>}
+      <div className="pgrid">
+        {PAYS.map((p) => (
+          <div className="pay" key={p.key} style={picked === p.key ? { borderColor: "#6647FF", boxShadow: "0 0 0 3px rgba(140,125,247,.35)" } : {}}>
+            <div className="pic" style={{ background: p.bg }}>{p.key === "applepay" ? <span style={{ fontSize: 13, fontWeight: 700 }}> Pay</span> : p.glyph}</div>
+            <div className="meta"><div className="n">{p.name}</div><div className="h">{cfg.payments[p.key]}</div></div>
+            <button className="copy" onClick={() => { copy(cfg.payments[p.key], p.key); setPicked(p.key); }}>{copied === p.key ? "Copied ✓" : "Copy"}</button>
+          </div>
+        ))}
+      </div>
+      <button className="btn" style={{ marginTop: 16 }} onClick={() => onPaid(picked ? PAYS.find((x) => x.key === picked).name : "Unspecified")}>
+        {isPlan ? "I've sent my first month ✦" : "I've sent my deposit ✦"}
+      </button>
+      <p className="center note" style={{ marginTop: 10 }}>This saves your booking and notifies {cfg.ownerName} to confirm.</p>
+    </div>
+  );
+}
+
+function Done({ cfg, booking, onRestart }) {
+  return (
+    <div className="done">
+      <div className="big">✦</div>
+      <h2 style={{ fontSize: 26, fontWeight: 800, margin: "6px 0 4px" }}>You're booked{booking?.name ? `, ${booking.name}` : ""}!</h2>
+      <p style={{ color: "#7c75a8", maxWidth: 390, margin: "0 auto", lineHeight: 1.55 }}>
+        {cfg.ownerName} will confirm once your {booking?.isPlan ? "first month" : "deposit"} lands. A confirmation is on its way to the stars and back.
+      </p>
+      {booking && (
+        <div className="bill" style={{ textAlign: "left", maxWidth: 390, margin: "20px auto 0" }}>
+          <div className="bline"><span>Service</span><b>{booking.pkgName || booking.service}</b></div>
+          {booking.datePretty && <div className="bline"><span>Date</span><b>{booking.datePretty}</b></div>}
+          {booking.place && <div className="bline"><span>Location</span><b>{booking.place}</b></div>}
+          {booking.carePlan && <div className="bline"><span>Care plan</span><b>{booking.carePlan.name.replace("Care plan · ", "")} · ${booking.carePlan.monthly}/mo</b></div>}
+          <div className="bline"><span>Method</span><b>{booking.method}</b></div>
+          {booking.isPlan
+            ? <div className="btot"><b>Monthly</b><span className="amt">${booking.cost?.toLocaleString()}<small>/mo</small></span></div>
+            : <>
+                <div className="bline"><span>Project total</span><b>${booking.cost?.toLocaleString()}</b></div>
+                <div className="btot"><b>Deposit sent</b><span className="amt">${booking.deposit?.toLocaleString()}</span></div>
+              </>}
+        </div>
+      )}
+      <button className="btn ghost" style={{ marginTop: 20, maxWidth: 280, marginLeft: "auto", marginRight: "auto" }} onClick={onRestart}>Book another ✦</button>
+    </div>
+  );
+}
+
+/* ========================= ADMIN ========================= */
+function Admin({ cfg, saveCfg, blocked, saveBlocked, bookings, saveBookings }) {
+  const [ok, setOk] = useState(false);
+  const [pin, setPin] = useState(""); const [tab, setTab] = useState("bookings"); const [err, setErr] = useState("");
+  if (!ok) {
+    return (
+      <div className="wrap" style={{ paddingTop: 50 }}>
+        <div className="panel" style={{ maxWidth: 320, margin: "0 auto", textAlign: "center" }}>
+          <div style={{ fontSize: 30 }}>🔒</div>
+          <h2 style={{ fontSize: 19, fontWeight: 800, margin: "6px 0 12px" }}>Owner access</h2>
+          <input className="field" style={{ textAlign: "center", letterSpacing: 6, fontSize: 20 }} type="password" placeholder="PIN" value={pin} maxLength={8} autoFocus
+            onChange={(e) => { setPin(e.target.value); setErr(""); }} onKeyDown={(e) => e.key === "Enter" && (pin === cfg.pin ? setOk(true) : setErr("Wrong PIN"))} />
+          {err && <p style={{ color: "#dc2626", fontSize: 13, margin: "8px 0 0" }}>{err}</p>}
+          <button className="btn" style={{ marginTop: 12 }} onClick={() => pin === cfg.pin ? setOk(true) : setErr("Wrong PIN")}>Unlock</button>
+          <p className="note" style={{ marginTop: 10 }}>Default PIN is 2580 — change it in Settings.</p>
+        </div>
+      </div>
+    );
+  }
+  const pending = bookings.filter((b) => b.status !== "Paid in full").length;
+  const collected = bookings.filter((b) => b.status === "Paid in full").reduce((s, b) => s + (b.cost || 0), 0);
+  return (
+    <div className="wrap" style={{ paddingTop: 18 }}>
+      <div style={{ display: "flex", gap: 10, marginBottom: 4 }}>
+        <Stat label="Bookings" value={bookings.length} />
+        <Stat label="Awaiting" value={pending} />
+        <Stat label="Collected" value={"$" + collected.toLocaleString()} />
+      </div>
+      <div className="tabs">{["bookings", "calendar", "settings"].map((t) => <button key={t} className={"tab" + (tab === t ? " on" : "")} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}</div>
+      {tab === "bookings" && <BookingsTab cfg={cfg} bookings={bookings} saveBookings={saveBookings} />}
+      {tab === "calendar" && <CalendarTab blocked={blocked} saveBlocked={saveBlocked} />}
+      {tab === "settings" && <SettingsTab cfg={cfg} saveCfg={saveCfg} />}
+    </div>
+  );
+}
+function Stat({ label, value }) {
+  return <div style={{ flex: 1, background: "#fff", border: "1.5px solid #ece9fb", borderRadius: 14, padding: "12px 14px" }}>
+    <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", color: "#a9a3cb" }}>{label}</div>
+    <div style={{ fontSize: 21, fontWeight: 800, color: "#1A1240", marginTop: 2 }}>{value}</div>
+  </div>;
+}
+function BookingsTab({ cfg, bookings, saveBookings }) {
+  const [copied, setCopied] = useState(false);
+  const free = cfg.freeRevisions ?? 2;
+  const rc = cfg.revisionCost ?? 50;
+  const sync = (next, id, action) => { saveBookings(next); const b = next.find((x) => x.id === id); if (b) logToSheet(cfg, b, action); };
+  const copyForSheets = () => {
+    const headers = ["Date", "Client", "Category", "Service / Package", "Expenses", "Revisions Used", "Free Included", "Extra Revisions", "Extra Revision $", "Project Total", "Deposit Paid", "Balance Due", "Status"];
+    const rows = bookings.map((b) => {
+      const p = sheetPayload(b, cfg, "deposit");
+      const st = b.status === "Paid in full" ? "Paid in full" : (b.isPlan ? "Monthly plan" : "Deposit received");
+      return [p.date, p.name, p.category, p.service, p.expenses, p.revUsed, p.freeRev, p.extraRev, p.revCost, p.total, p.deposit, p.balance, st];
+    });
+    const tsv = [headers, ...rows].map((r) => r.join("\t")).join("\n");
+    try { navigator.clipboard.writeText(tsv); } catch {}
+    setCopied(true); setTimeout(() => setCopied(false), 1800);
+  };
+  const togglePaid = (id) => {
+    const next = bookings.map((b) => b.id === id ? { ...b, status: b.status === "Paid in full" ? "Deposit received" : "Paid in full" } : b);
+    sync(next, id, "update");
+  };
+  const setRev = (id, n) => {
+    const next = bookings.map((b) => b.id === id ? { ...b, revUsed: Math.max(0, n) } : b);
+    sync(next, id, "update");
+  };
+  const del = (id) => saveBookings(bookings.filter((b) => b.id !== id));
+  if (!bookings.length) return <div className="empty">No bookings yet. They'll appear here the moment a client sends their deposit.</div>;
+  return (
+    <div>
+      <button className="btn ghost sm" style={{ marginBottom: 12 }} onClick={copyForSheets}>{copied ? "Copied ✓ — paste into your sheet" : "⧉ Copy all for Google Sheets"}</button>
+      {bookings.map((b) => {
+        const paid = b.status === "Paid in full";
+        const used = b.revUsed || 0;
+        const extra = Math.max(0, used - free);
+        return (
+          <div className="brow" key={b.id}>
+            <div className="top">
+              <div>
+                <div style={{ fontWeight: 800, fontSize: 15.5 }}>{b.name || "Client"} · {b.pkgName || b.service}</div>
+                <div style={{ fontSize: 12.5, color: "#a9a3cb", marginTop: 2 }}>{b.service} · {new Date(b.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })} · via {b.method}</div>
+              </div>
+              <span className={"pill " + (paid ? "paid" : "pend")}>{paid ? "Paid in full" : "Deposit received"}</span>
+            </div>
+            <div className="kv">
+              {b.datePretty && <div><b>When:</b> {b.datePretty}</div>}
+              {b.place && <div><b>Location:</b> {b.place}{b.travel === "Yes" ? " · will travel" : ""}</div>}
+              {b.expenses && <div><b>Expenses:</b> {b.expenses}</div>}
+              {b.aiSummary && <div><b>Quote logic:</b> {b.aiSummary}</div>}
+              {b.carePlan && <div><b>Care plan:</b> {b.carePlan.name.replace("Care plan · ", "")} · ${b.carePlan.monthly}/mo</div>}
+              {(QUESTIONS[b.service] || []).filter((q) => q.type !== "longtext" && b[q.id] != null && b[q.id] !== "" && !(Array.isArray(b[q.id]) && !b[q.id].length)).map((q) => <div key={q.id}><b>{q.l}:</b> {Array.isArray(b[q.id]) ? b[q.id].join(", ") : b[q.id]}</div>)}
+              {b.details && <div><b>Notes:</b> {b.details}</div>}
+              {b.isPlan
+                ? <div><b>Plan:</b> ${b.cost?.toLocaleString()}/mo</div>
+                : <div><b>Total:</b> ${b.cost?.toLocaleString()} · <b>deposit</b> ${b.deposit?.toLocaleString()} · <b>balance</b> ${b.balance?.toLocaleString()}</div>}
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 12, flexWrap: "wrap" }}>
+              <span style={{ fontSize: 12.5, color: "#8a83b4", fontWeight: 700 }}>Revisions</span>
+              <button className="stepbtn" style={{ width: 34, height: 34, fontSize: 18 }} onClick={() => setRev(b.id, used - 1)}>−</button>
+              <span style={{ fontWeight: 800, minWidth: 20, textAlign: "center" }}>{used}</span>
+              <button className="stepbtn" style={{ width: 34, height: 34, fontSize: 18 }} onClick={() => setRev(b.id, used + 1)}>+</button>
+              <span style={{ fontSize: 12, color: extra > 0 ? "#b45309" : "#a9a3cb" }}>
+                {free} free{extra > 0 ? ` · ${extra} extra · +$${(extra * rc).toLocaleString()}` : ""}
+              </span>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 12 }}>
+              <button className="btn sm" style={paid ? { background: "#fff", color: "#b45309", border: "1.5px solid #fde68a", boxShadow: "none" } : {}} onClick={() => togglePaid(b.id)}>{paid ? "Revert to deposit" : "Mark paid in full ✓"}</button>
+              <button className="smdel" onClick={() => del(b.id)}>Delete</button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+function CalendarTab({ blocked, saveBlocked }) {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const [view, setView] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
+  const y = view.getFullYear(), m = view.getMonth();
+  const first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate();
+  const cells = [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
+  const toggle = (key) => saveBlocked(blocked.includes(key) ? blocked.filter((k) => k !== key) : [...blocked, key]);
+  return (
+    <div className="panel">
+      <p style={{ fontSize: 13.5, color: "#6c659a", marginTop: 0, lineHeight: 1.5 }}>Tap any day to <b>close</b> it (clients can't book closed days). Tap again to reopen.</p>
+      <div className="calhead">
+        <button className="navb" onClick={() => setView(new Date(y, m - 1, 1))}>‹</button><b>{MONTHS[m]} {y}</b>
+        <button className="navb" onClick={() => setView(new Date(y, m + 1, 1))}>›</button>
+      </div>
+      <div className="dow">{["S","M","T","W","T","F","S"].map((d, i) => <span key={i}>{d}</span>)}</div>
+      <div className="grid">
+        {cells.map((d, i) => {
+          if (!d) return <div key={i} />;
+          const date = new Date(y, m, d), key = fmtKey(date), past = date < today, isB = blocked.includes(key);
+          return <button key={i} className={"day" + (isB || past ? "" : " open")} disabled={past} style={isB ? { background: "#1A1240", color: "#fff", borderColor: "#1A1240", textDecoration: "none" } : {}} onClick={() => toggle(key)}>{d}</button>;
+        })}
+      </div>
+      <div className="legend"><span><i className="dot" style={{ background: "#22c55e" }} /> Open to book</span><span><i className="dot" style={{ background: "#1A1240" }} /> Closed</span></div>
+    </div>
+  );
+}
+function SettingsTab({ cfg, saveCfg }) {
+  const [d, setD] = useState(cfg);
+  const fileTo = (file, cb) => { const r = new FileReader(); r.onload = () => cb(r.result); r.readAsDataURL(file); };
+  const upd = (path, val) => setD((prev) => { const next = structuredClone(prev); let o = next; const keys = path.split("."); for (let i = 0; i < keys.length - 1; i++) o = o[keys[i]]; o[keys[keys.length - 1]] = val; return next; });
+  return (
+    <div className="panel">
+      <Section title="Brand">
+        <Row label="Business name"><input className="field" value={d.business} onChange={(e) => upd("business", e.target.value)} /></Row>
+        <Row label="Your name (host)"><input className="field" value={d.ownerName} onChange={(e) => upd("ownerName", e.target.value)} /></Row>
+        <Row label="Chat avatar (your photo)">
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <Avatar src={d.avatar} owner={d.ownerName} />
+            <label className="copy" style={{ cursor: "pointer" }}>Upload photo<input type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => e.target.files[0] && fileTo(e.target.files[0], (u) => upd("avatar", u))} /></label>
+            {d.avatar && <button className="smdel" onClick={() => upd("avatar", null)}>Remove</button>}
+          </div>
+        </Row>
+        <Row label="Logo (header / footer)">
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <LogoMark size={30} src={d.logo} />
+            <label className="copy" style={{ cursor: "pointer" }}>Upload logo<input type="file" accept="image/*,.svg" style={{ display: "none" }} onChange={(e) => e.target.files[0] && fileTo(e.target.files[0], (u) => upd("logo", u))} /></label>
+            {d.logo && <button className="smdel" onClick={() => upd("logo", null)}>Reset to star</button>}
+          </div>
+        </Row>
+      </Section>
+      <Section title="Portfolio links">
+        <Row label="Behance URL"><input className="field" value={d.portfolios.behance} onChange={(e) => upd("portfolios.behance", e.target.value)} /></Row>
+        <Row label="Instagram URL"><input className="field" value={d.portfolios.instagram} onChange={(e) => upd("portfolios.instagram", e.target.value)} /></Row>
+      </Section>
+      <Section title="Booking terms">
+        <Row label="Deposit % to reserve"><input className="field" type="number" value={d.depositPct} onChange={(e) => upd("depositPct", Math.min(100, Math.max(0, +e.target.value)))} /></Row>
+        <Row label="Free revision rounds"><input className="field" type="number" value={d.freeRevisions} onChange={(e) => upd("freeRevisions", Math.max(0, +e.target.value))} /></Row>
+        <Row label="Extra revision cost ($)"><input className="field" type="number" value={d.revisionCost} onChange={(e) => upd("revisionCost", Math.max(0, +e.target.value))} /></Row>
+        <p className="note">Package prices come from your 2026 Rate Card, set in the code (PACKAGES). Ping me to change any rate.</p>
+      </Section>
+
+      <Section title="Receipts (Google Sheet)">
+        <Row label="Apps Script Web App URL"><input className="field" placeholder="https://script.google.com/macros/s/…/exec" value={d.sheetUrl} onChange={(e) => upd("sheetUrl", e.target.value)} /></Row>
+        <p className="note">Paste the deployed Web App URL from your receipts sheet's Apps Script. Once set, every completed booking (deposit sent) writes a color-coded row to that month's tab, and marking paid-in-full or logging revisions updates it.</p>
+      </Section>
+      <Section title="Payment handles">
+        <Row label="Cash App"><input className="field" value={d.payments.cashapp} onChange={(e) => upd("payments.cashapp", e.target.value)} /></Row>
+        <Row label="Venmo"><input className="field" value={d.payments.venmo} onChange={(e) => upd("payments.venmo", e.target.value)} /></Row>
+        <Row label="Apple Pay (phone)"><input className="field" value={d.payments.applepay} onChange={(e) => upd("payments.applepay", e.target.value)} /></Row>
+      </Section>
+      <Section title="Security">
+        <Row label="Owner PIN"><input className="field" value={d.pin} maxLength={8} onChange={(e) => upd("pin", e.target.value)} /></Row>
+      </Section>
+      <button className="btn" onClick={() => saveCfg(d)}>Save settings</button>
+    </div>
+  );
+}
+function Section({ title, children }) {
+  return <div style={{ marginBottom: 18 }}><div style={{ fontSize: 12, fontWeight: 800, letterSpacing: ".1em", textTransform: "uppercase", color: "#6647FF", marginBottom: 10 }}>{title}</div>{children}</div>;
+}
+function Row({ label, children }) { return <div className="set"><span className="lab">{label}</span>{children}</div>; }
+
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App />);
+</script>
+</body>
+</html>
