@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <style>html,body{height:100%;margin:0;background:#fbfaff;-webkit-text-size-adjust:100%;}#root{min-height:100%;}#boot{font-family:system-ui,sans-serif;color:#8a83b4;text-align:center;padding:56px 20px;font-size:15px;}#boot .err{color:#b00020;text-align:left;max-width:620px;margin:0 auto;white-space:pre-wrap;font-size:13px;line-height:1.55;}</style>
 <script>
-  function stellarError(msg){var el=document.getElementById("boot");if(el){el.innerHTML='<div class="err"><b>Stellar could not finish loading.</b>\n\n'+String(msg)+'\n\nUsually this means a script was blocked (ad-blocker / VPN / strict browser) or the connection dropped. Try: reload the page, disable any ad-blocker for this site, or open it in a normal (non-private) window on Chrome. If it persists, screenshot this and send it over.</div>';}}
+  function stellarError(msg){var el=document.getElementById("boot");if(el){el.innerHTML='<div class="err"><b>Stellar could not finish loading.</b>\n\n'+String(msg)+'\n\nUsually a script was blocked (ad-blocker / VPN) or the connection dropped. Try: reload, disable any ad-blocker for this site, or open in a normal (non-private) Chrome window.</div>';}}
   window.addEventListener("error", function(e){ stellarError((e && (e.message || e.error)) || "Unknown error"); });
   window.addEventListener("unhandledrejection", function(e){ stellarError((e && e.reason && (e.reason.message || e.reason)) || "Unknown error"); });
   setTimeout(function(){var el=document.getElementById("boot"); if(el && /Loading Stellar/.test(el.textContent)){ stellarError("Timed out after 15s — React or Babel was likely blocked or too slow to load."); }}, 15000);
@@ -207,6 +207,7 @@ textarea.field{resize:vertical;min-height:86px;}
 `;
 
 const APP_NAME = "Stellar"; // the tool's product name — change here to rename everywhere
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbx1niYH-mdTXIwNBncgJuM-P4B_lCooQaT6bzYkcIKwipfrzBnhxintAQtH8yZUNgnX5w/exec"; // Stellar receipts endpoint
 
 /* ---------- persistence ---------- */
 const mem = {};
@@ -220,7 +221,7 @@ const DEFAULTS = {
   ownerName: "Kaori",
   pin: "2580",
   depositPct: 50,
-  sheetUrl: "",
+  sheetUrl: SHEET_URL,
   freeRevisions: 2,
   revisionCost: 50,
   portfolios: { behance: "https://www.behance.net/kaorikaizen", instagram: "https://www.instagram.com/kaorikaizenn" },
@@ -1226,7 +1227,25 @@ function CalendarTab({ blocked, saveBlocked }) {
 }
 function SettingsTab({ cfg, saveCfg }) {
   const [d, setD] = useState(cfg);
-  const fileTo = (file, cb) => { const r = new FileReader(); r.onload = () => cb(r.result); r.readAsDataURL(file); };
+  const fileTo = (file, cb, opts) => {
+    const o = opts || {}, max = o.max || 320, type = o.type || "image/jpeg", q = o.q || 0.85;
+    const r = new FileReader();
+    r.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const scale = Math.min(1, max / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * scale)), h = Math.max(1, Math.round(img.height * scale));
+          const c = document.createElement("canvas"); c.width = w; c.height = h;
+          c.getContext("2d").drawImage(img, 0, 0, w, h);
+          cb(c.toDataURL(type, q));
+        } catch { cb(r.result); }
+      };
+      img.onerror = () => cb(r.result);
+      img.src = r.result;
+    };
+    r.readAsDataURL(file);
+  };
   const upd = (path, val) => setD((prev) => { const next = structuredClone(prev); let o = next; const keys = path.split("."); for (let i = 0; i < keys.length - 1; i++) o = o[keys[i]]; o[keys[keys.length - 1]] = val; return next; });
   return (
     <div className="panel">
@@ -1236,14 +1255,14 @@ function SettingsTab({ cfg, saveCfg }) {
         <Row label="Chat avatar (your photo)">
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <Avatar src={d.avatar} owner={d.ownerName} />
-            <label className="copy" style={{ cursor: "pointer" }}>Upload photo<input type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => e.target.files[0] && fileTo(e.target.files[0], (u) => upd("avatar", u))} /></label>
+            <label className="copy" style={{ cursor: "pointer" }}>Upload photo<input type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => e.target.files[0] && fileTo(e.target.files[0], (u) => upd("avatar", u), { max: 256, type: "image/jpeg", q: 0.82 })} /></label>
             {d.avatar && <button className="smdel" onClick={() => upd("avatar", null)}>Remove</button>}
           </div>
         </Row>
         <Row label="Logo (header / footer)">
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <LogoMark size={30} src={d.logo} />
-            <label className="copy" style={{ cursor: "pointer" }}>Upload logo<input type="file" accept="image/*,.svg" style={{ display: "none" }} onChange={(e) => e.target.files[0] && fileTo(e.target.files[0], (u) => upd("logo", u))} /></label>
+            <label className="copy" style={{ cursor: "pointer" }}>Upload logo<input type="file" accept="image/*,.svg" style={{ display: "none" }} onChange={(e) => e.target.files[0] && fileTo(e.target.files[0], (u) => upd("logo", u), { max: 400, type: "image/png" })} /></label>
             {d.logo && <button className="smdel" onClick={() => upd("logo", null)}>Reset to star</button>}
           </div>
         </Row>
