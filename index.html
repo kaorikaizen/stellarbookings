@@ -509,9 +509,16 @@ function App() {
   useEffect(() => {
     (async () => {
       const c = await store.get("settings:config");
+      const av = await store.get("settings:avatar");
+      const lg = await store.get("settings:logo");
       const b = await store.get("calendar:blocked");
       const bk = await store.get("bookings:all");
-      if (c) setCfg({ ...DEFAULTS, ...c, payments: { ...DEFAULTS.payments, ...(c.payments || {}) }, portfolios: { ...DEFAULTS.portfolios, ...(c.portfolios || {}) } });
+      const merged = c
+        ? { ...DEFAULTS, ...c, payments: { ...DEFAULTS.payments, ...(c.payments || {}) }, portfolios: { ...DEFAULTS.portfolios, ...(c.portfolios || {}) } }
+        : { ...DEFAULTS };
+      if (av) merged.avatar = av;
+      if (lg) merged.logo = lg;
+      setCfg(merged);
       if (b) setBlocked(b);
       if (bk) setBookings(bk);
     })();
@@ -524,7 +531,13 @@ function App() {
     }
   }, []);
 
-  const saveCfg = (n) => { setCfg(n); store.set("settings:config", n); };
+  const saveCfg = (n) => {
+    setCfg(n);
+    const { avatar, logo, ...rest } = n;
+    store.set("settings:config", rest);
+    store.set("settings:avatar", avatar || null);
+    store.set("settings:logo", logo || null);
+  };
   const saveBlocked = (n) => { setBlocked(n); store.set("calendar:blocked", n); };
   const saveBookings = (n) => { setBookings(n); store.set("bookings:all", n); };
   const [mode, setMode] = useState("client");
